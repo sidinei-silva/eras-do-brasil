@@ -155,7 +155,7 @@ região (Decidido: Luz por região). Origem: `briefing-identidade-sertao.md` (26
 Rasgo na região: igual à P2 (o chão em volta dessatura para a rampa de pedra num raio; veias de 1 px), com a cor da E6.
 Hipótese a testar: a caatinga em verde acinzentado fica perto desse chão dessaturado e pode confundir.
 
-Cores novas para testar na mesa de desenho (sem hex aqui): ocre e terracota, azul de céu de sertão, branco de cal,
+Cores novas para testar em `eras-do-brasil-conteudo/art/` (sem hex aqui): ocre e terracota, azul de céu de sertão, branco de cal,
 caatinga (3 tons). Hipótese: creme de papel e preto de tinta reaproveitam `#F0E2B6` e `#1A1515`, e a
 terracota pode reaproveitar a telha `#A8703E`. Como a paleta é troca e não soma, ver E10. Origem: `briefing-identidade-sertao.md` (26/11/2026, fora do repo).
 
@@ -183,7 +183,7 @@ Substitui a xilogravura (27/11/2026). Cenas feitas e aprovadas: lamparina, 03 Á
 | E7  | UI | Papel de cordel (creme, tinta preta, moldura de xilogravura): casa com a abertura; muda o miolo `#26262F` da janela de teste (Decidido) e o texto vira escuro | Madeira escura atual com ornamento de xilogravura no lugar das folhas: mantém o que já foi testado, troca só o enfeite | Mista: madeira na HUD de combate, papel no que é causo (diálogo, diário, história); separa jogo e narradora; custa 2 jogos de 9-slice |
 | E10 | Espaço na paleta (troca, não soma) | Reaproveitar (P7) e cortar Entardecer `#7E575E` + água e pedra de 4 para 3 tons: o sertão pede menos tons frios | Reaproveitar (P7) e cortar mata e metal em 1 tom cada: o sertão tem pouca mata e pouco metal | — |
 
-E6, E7 e E10 vão para teste na mesa de desenho (`references/`); decide-se vendo as cenas.
+E6, E7 e E10 vão para teste em `eras-do-brasil-conteudo/art/references/`; decide-se vendo as cenas.
 
 ## Fontes (caminhos no acervo)
 

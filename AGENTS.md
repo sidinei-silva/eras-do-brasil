@@ -63,5 +63,5 @@ Eu escrevo a regra, os casos de teste, o código do jogo e a lore.
 ## Arte
 
 - A direção de arte é [docs/direcao-de-arte.md](docs/direcao-de-arte.md).
-- A arte é feita no repo `eras-do-brasil-mesa-de-desenho`, nunca aqui.
+- A arte é feita no repo `eras-do-brasil-conteudo` (pasta `art/`), nunca aqui. A mesa de desenho foi arquivada em 30/11/2026.
 - Referência feita com IA pode entrar em cena de teste como placeholder, com `_ref` no nome. Nunca como conteúdo final.
