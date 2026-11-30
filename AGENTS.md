@@ -24,8 +24,8 @@ Eu escrevo a regra, os casos de teste, o código do jogo e a lore.
 
 ## Commits
 
-- **Nenhuma IA roda `git add`, `git commit` ou `git push`.** Está bloqueado em `.claude/settings.json`. Quem commita sou eu.
-- Mensagem de commit: o Copilot gera seguindo [.github/commit-instructions.md](.github/commit-instructions.md).
+- A IA pode rodar `git add`, `git commit` e `git push`. **Nunca** com `Co-Authored-By` do Claude (ou de qualquer IA) nem assinatura de IA na mensagem: a autoria é só do Sidinei. `git reset` e `git rebase` seguem bloqueados em `.claude/settings.json`.
+- Mensagem de commit segue [.github/commit-instructions.md](.github/commit-instructions.md) (o hook `commit-msg` confere).
 
 ## Como responder
 
