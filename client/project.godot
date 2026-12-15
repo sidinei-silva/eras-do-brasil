@@ -11,9 +11,14 @@ config_version=5
 [application]
 
 config/name="Eras do Brasil"
-run/main_scene="uid://btodpvpsxgd3l"
+run/main_scene="res://ide/main.tscn"
 config/features=PackedStringArray("4.7", "C#", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Jogo="*res://ide/jogo.gd"
+Eras="*res://eras/Eras.cs"
 
 [display]
 

@@ -1,0 +1,15 @@
+{
+  "arquivos": {
+    "batalha.gd": "fbbc7d8223547c15",
+    "dialogo.gd": "571265603559d4ba",
+    "jogo.gd": "52c1fe29a747da6e",
+    "loja.gd": "743b08f2c9a85172",
+    "main.gd": "0172fb0928e78d0a",
+    "main.tscn": "0ad340a9a3ddb9d9",
+    "menu.gd": "ed7317691140433c",
+    "missoes.gd": "0a7527f008ef9c39",
+    "saves.gd": "b35fdfd57b682934",
+    "toque.gd": "7d14bbe4dbe66478",
+    "yarn.gd": "85dfe77be24698ba"
+  }
+}
