@@ -746,3 +746,11 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   não precisou de ação nova. Jogado com entrada automática: acorda, s1 conclui ao ver o material, pega a pedra.
   Problemas da IDE: 005 (sem material nem receita), 006 (mapa espremido, zoom 0%), 007 (sem proveniência; escrevi à
   mão), 008 (saves fora do `.gitignore`), todos contornados. Erro meu corrigido: o tileset foi para `art/source/`.
+- 15/12/2026 — **E4 feita (espera o ok do checkpoint).** Conteúdo `5c4345f`. Todas as peças do VMV digitadas à mão
+  (grades de letras em `art/source/vmv/_gen/`, como o boneco base v4) e gravadas pelo editor de sprite da IDE, com a
+  B2 no arquivo; exportadas pela IDE (folha + `SpriteFrames`, tileset + `.tres`); 25 fichas `asset` com `tags: [vmv]`.
+  Tileset de 10 tiles (raiz refeita em fios longos depois de parecer tijolo; rachadura da terra atenuada), 7 objetos,
+  tocado e teiú em 64x64 com 3 direções parado e andando, 4 ícones, 5 peças de interface (D7). O mapa trocou os
+  marcadores pelas peças; ids das fichas sem "vmv" (a tag marca o placeholder). Referência do checkpoint: capturas da
+  Steam de Soulash 2 e Lair of the Leviathan, só no rascunho (não versionadas). Problema 009 (o jogo da IDE não anima o
+  boneco e não respeita o pivô): corrigir na IDE antes da E7. A paleta do projeto já é a ficha `style:palette_b2`.
