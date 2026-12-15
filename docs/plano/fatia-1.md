@@ -735,3 +735,14 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   se liga ao `Jogo`), `run/main_scene` = `ide/main.tscn` e o autoload `Jogo` no `project.godot` (para o F5 do Godot
   ser o mesmo jogo). Jogar mostra `ERAS C# pronto`; o exportado Linux (197 MB) roda sozinho. Visto: o texto do player
   da IDE fica grande demais na tela 640×360 do Eras (tratar no E6).
+- 15/12/2026 — **E3 feita (espera o ok do checkpoint).** Tudo pela IDE (MCP `create_entity`/`update_entity`/`write_file`
+  e o editor de sprite pela API), conteúdo `6d3dbb9`. Ligado o módulo `levels` (`shop` e `battle` seguem fora);
+  `start: map:travessia` (a abertura entra na E6). Fichas: `item:galho|pedra|fibra` (T1), `item:facao_rustico` (D2:
+  Força Bruta +1, 1d6, receita 2 galhos + 1 pedra + 2 fibras), `enemy:teiu_rachado` (D3: vida 9, Defesa 10, +4, 1d4,
+  anda 3, se enrosca uma vez), `asset:travessia_tiles` (tilemap 48×30 de marcadores na paleta B2, camadas Chão e
+  Paredes), `map:travessia` (19 objetos: acordar, materiais, bancada, arena 8×6, saída na névoa), 6 eventos, 9 nós de
+  fala da Margarida (`quests/tutorial_travessia/dialogues/margarida.yarn`), 8 variáveis, s1–s4 ligados (s2 e s3 por
+  `done_when`, s1 e s4 por evento). A bancada e a arena só dão o sinal `evento` (o C# abre fabricação e combate na E7):
+  não precisou de ação nova. Jogado com entrada automática: acorda, s1 conclui ao ver o material, pega a pedra.
+  Problemas da IDE: 005 (sem material nem receita), 006 (mapa espremido, zoom 0%), 007 (sem proveniência; escrevi à
+  mão), 008 (saves fora do `.gitignore`), todos contornados. Erro meu corrigido: o tileset foi para `art/source/`.
