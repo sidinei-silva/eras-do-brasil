@@ -705,3 +705,13 @@ magick in.png -resize 1000x -colors 128 -strip out.png
 (Preencha durante a execução: data, etapa, o que foi feito, decisões tomadas, problemas registrados, commits.)
 
 - 15/12/2026 — plano escrito. Contexto em `docs/plano/contexto/`.
+- 15/12/2026 — **E0 feita.** IDE: `make build` e `make test` verdes; servidor na 7790 abre o Eras (104 fichas, 0 erros).
+  MCP da IDE (`.mcp.json` em `pessoal/`) tem 49 ferramentas: project_map, search, context_pack, get_entity,
+  entity_schema, create_entity, update_entity, link_entities, propose_lesson, register_asset, score_piece, read_file,
+  list_files, problems, graph, dialogue_lines, variables, media_info, preview, write_file, validate, new_path,
+  move_path, copy_path, duplicate_path, delete_path, trash_list, restore_path, rename_entity, set_modules,
+  set_variable, dialogue_line_ids, set_line_meta, export_game, game_build, game_code_create, sprite_new, sprite_get,
+  sprite_put, sprite_export, tileset_export, image_edit, audio_edit, video_timeline_get, video_timeline_save,
+  video_from_scene, video_render, video_still. Como o MCP entrou depois do começo do chat, uso as mesmas rotas pela
+  API HTTP (`X-Studio: 1`). Eras: `dotnet build` ok, 26 testes ok, `godot-mono --headless --quit` importa sem erro.
+  Registro de problemas criado na IDE (`docs/problemas/`); 001 (incômodo: nome do projeto quebra na barra).
