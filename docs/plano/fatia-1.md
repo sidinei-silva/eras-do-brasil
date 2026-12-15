@@ -724,3 +724,14 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   **Pendências para o Sidinei:** (1) a mesa está **arquivada no GitHub**, então o commit `bff1e2a` ficou só local;
   (2) o acervo é **público**: não copiei para lá os 4 chats de 20–30/11 nem o bundle do conteúdo (privado), e o da
   mesa tem `.env` no histórico. Ficou anotado em Pendências da linha do tempo.
+- 15/12/2026 — **E2 feita (com a IDE corrigida).** Jogar no Eras rodava só o player da IDE e o Exportar ignorava o
+  `client`: **bloqueante** (problema 004). Feito na IDE o **M11 parte 2** (commit `9c86215`, prova genérica
+  `tools/webtest/m11cs_prova.py` com um projeto C# de teste): o projeto Godot montado vira a fonte do jogo, a IDE põe o
+  player em `client/ide/` (o `project.godot` da pessoa não muda; a cópia ganha a cena e a ponte), compila com
+  `dotnet build` (erro do compilador na aba Jogo), joga em janela própria no Godot .NET (C# não roda no navegador) e
+  exporta com os templates .NET, baixados pela IDE **só para Linux e Windows** (o botão agora baixa por plataforma).
+  Achado na prova: sem `.sln` o Godot exporta sem o C# (a IDE cria na cópia). Também corrigido o 003 (o vídeo da
+  abertura era reconvertido a cada Jogar: 3,5 min; agora fica no cache). No Eras: `client/eras/Eras.cs` (autoload que
+  se liga ao `Jogo`), `run/main_scene` = `ide/main.tscn` e o autoload `Jogo` no `project.godot` (para o F5 do Godot
+  ser o mesmo jogo). Jogar mostra `ERAS C# pronto`; o exportado Linux (197 MB) roda sozinho. Visto: o texto do player
+  da IDE fica grande demais na tela 640×360 do Eras (tratar no E6).
