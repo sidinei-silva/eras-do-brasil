@@ -80,7 +80,10 @@ novo:
   aprova quando vir.
 - **Commits:** a IA faz `git add`, `commit` e `push` sozinha, nos quatro repositórios.
   - Formato: `tipo(escopo): descrição`, em português, imperativo, minúsculo, sem ponto final. O hook `commit-msg` do
-    `eras-do-brasil` confere e recusa palavras vagas como "melhora".
+    `eras-do-brasil` confere e recusa palavras vagas como "melhora". Ele só aceita os tipos
+    `feat|fix|docs|refactor|test|chore|devlog|post` e os escopos `core|client|server|data|docs|repo|devlog|post`.
+    Para um escopo novo (por exemplo `ui`), mude o hook (`.githooks/commit-msg`) no mesmo commit. Nos outros
+    repositórios o escopo é livre.
   - **Sem `Co-Authored-By` de IA e sem assinatura de IA na mensagem do commit.** É regra do Sidinei para todos os
     projetos e continua valendo. Ela é sobre a mensagem do commit, não sobre quem fez: a autoria da IA fica
     declarada no README (etapa E1).
@@ -425,7 +428,7 @@ Cada etapa tem: o que entrega, como (pela IDE), o critério de pronto e o commit
      4.7 C#, com conteúdo na Game Design IDE; aponte para os repos atuais.
    - Se o acervo copia os repos em `Artefatos/NN-slug/` (com `.bundle`), crie a pasta da era nova seguindo o padrão,
      com um bundle atual de cada repo do Eras. Pergunte ao Sidinei só se for gigante (mais de 200 MB).
-4. Commits: um por repositório. Por exemplo `docs(ia): libera a ia de ponta a ponta e declara o projeto feito com ia`
+4. Commits: um por repositório. Por exemplo `docs(repo): libera a ia de ponta a ponta e declara o projeto feito com ia`
    e `docs(linha-do-tempo): registra de novembro a 15 de dezembro de 2026`.
 
 **Pronto quando:** `grep -rin "ia\b\|inteligência artificial" AGENTS.md docs/` nos repos do Eras não acha mais
