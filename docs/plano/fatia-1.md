@@ -715,3 +715,12 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   video_from_scene, video_render, video_still. Como o MCP entrou depois do começo do chat, uso as mesmas rotas pela
   API HTTP (`X-Studio: 1`). Eras: `dotnet build` ok, 26 testes ok, `godot-mono --headless --quit` importa sem erro.
   Registro de problemas criado na IDE (`docs/problemas/`); 001 (incômodo: nome do projeto quebra na barra).
+- 15/12/2026 — **E1 feita.** Regras contra IA fora de `eras-do-brasil` (AGENTS, direção de arte), do conteúdo
+  (AGENTS, pixel_art_rules, lições, decisões, audiodrama; editados pela IDE, `write_file`/`update_entity`) e da mesa
+  (AGENTS e "Erros comuns" na academia). "Feito com IA" nos dois READMEs. Decisão `ia_de_ponta_a_ponta` (canon)
+  criada pela IDE; `no_ai_video` vira `discarded` com "Revogada em 15/12/2026" (a IDE não tem estado de revogada:
+  problema 002). Acervo: linhas #75–#80, seção "Dezembro", Marcos 15 e 16, README "Projeto atual", era
+  `Artefatos/07-godot-csharp-e-ide/` com o bundle do `eras-do-brasil`.
+  **Pendências para o Sidinei:** (1) a mesa está **arquivada no GitHub**, então o commit `bff1e2a` ficou só local;
+  (2) o acervo é **público**: não copiei para lá os 4 chats de 20–30/11 nem o bundle do conteúdo (privado), e o da
+  mesa tem `.env` no histórico. Ficou anotado em Pendências da linha do tempo.
