@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Regras para qualquer IA neste repositório. Se a ferramenta não lê este arquivo, a regra continua valendo.
+Regras de trabalho neste repositório, para quem programa aqui (pessoa ou IA).
 
 ## Antes de tudo
 
@@ -11,20 +11,12 @@ Regras para qualquer IA neste repositório. Se a ferramenta não lê este arquiv
 
 ## Papel da IA
 
-| Pode                                             | Não pode                                                  |
-| ------------------------------------------------ | --------------------------------------------------------- |
-| Explicar conceito e comparar abordagens          | Escrever a regra do jogo (`core/`) ou o código do jogo    |
-| Escrever o laço que roda a minha tabela de casos | Escrever casos de teste ou resultado esperado             |
-| Apontar cenários que faltam, só o nome           | Escrever as faixas dos testes de balanceamento            |
-| Escrever scripts, configs e testes de rede       | Fazer arte, voz, texto ou qualquer coisa que o jogador vê |
-| Revisar o código que eu escrevi                  | Editar `docs/` sem pedido                                 |
-| Apontar contradição na doc                       | Inventar regra que não está na doc                        |
-
-Eu escrevo a regra, os casos de teste, o código do jogo e a lore.
+A IA (Claude) é a principal desenvolvedora do jogo: código, regras, testes, balanceamento, texto, arte, voz e música.
+O Sidinei dirige e aprova.
 
 ## Commits
 
-- A IA pode rodar `git add`, `git commit` e `git push`. **Nunca** com `Co-Authored-By` do Claude (ou de qualquer IA) nem assinatura de IA na mensagem: a autoria é só do Sidinei. `git reset` e `git rebase` seguem bloqueados em `.claude/settings.json`.
+- A IA pode rodar `git add`, `git commit` e `git push`. **Nunca** com `Co-Authored-By` do Claude (ou de qualquer IA) nem assinatura de IA na mensagem do commit (regra de commit do Sidinei; a autoria da IA está declarada no README). `git reset` e `git rebase` seguem bloqueados em `.claude/settings.json`.
 - Mensagem de commit segue [.github/commit-instructions.md](.github/commit-instructions.md) (o hook `commit-msg` confere).
 
 ## Como responder
@@ -64,4 +56,4 @@ Eu escrevo a regra, os casos de teste, o código do jogo e a lore.
 
 - A direção de arte é [docs/direcao-de-arte.md](docs/direcao-de-arte.md).
 - A arte é feita no repo `eras-do-brasil-conteudo` (pasta `art/`), nunca aqui. A mesa de desenho foi arquivada em 30/11/2026.
-- Referência feita com IA pode entrar em cena de teste como placeholder, com `_ref` no nome. Nunca como conteúdo final.
+- Arte placeholder (o VMV) leva a tag `vmv` na ficha `asset` e é trocada pela arte final sem mexer no código.
