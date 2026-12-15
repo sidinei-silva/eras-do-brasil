@@ -58,7 +58,13 @@ var jogador: CharacterBody2D = null   # M5: o objeto que o jogador controla no m
 var jog_modo := ""                    # topdown | platform
 var jog_vel := 0.0
 var jog_pulo := 0.0
-var jog_arte: Sprite2D = null
+var jog_arte: Node2D = null          # o desenho de quem anda: Sprite2D, ou AnimatedSprite2D quando a folha tem tags
+var jog_dir := "down"                 # 009: para onde o boneco olha (down | up | side)
+var jog_esq := false                  # 009: olhando para a esquerda (espelha o side)
+var folhas := {}                      # 009: asset:<id> → {"frames": SpriteFrames|null, "pivo": Vector2|null, "usado": Rect2}
+var luz_mapa := {}                    # 010: o light do mapa aberto
+var sombras: CanvasGroup = null       # 010: as sombras projetadas do mapa aberto (num grupo, sombras sobrepostas não somam)
+var tela_mundo := Vector2.ZERO        # 010: o screen do jogo.json (quanto do mundo a câmera mostra)
 var jog_tile := 16.0
 var jog_caixa := Rect2()             # a caixa de colisão do jogador, relativa ao pé
 # M6: eventos e missões
@@ -412,6 +418,9 @@ func _carregar() -> void:
 	_carregando = true
 	var j = await _json("jogo.json")
 	jogo = j if j is Dictionary else {}
+	var sc = jogo.get("screen")
+	tela_mundo = Vector2(float(sc.get("width", 0)), float(sc.get("height", 0))) if sc is Dictionary else Vector2.ZERO
+	folhas = {}
 	var f = await _json("fichas.json")
 	fichas = f if f is Dictionary else {}
 	mapas = []
@@ -437,7 +446,7 @@ func _carregar() -> void:
 		var objs = campos.get("objects", [])
 		var sol = campos.get("solid", {})
 		mapas.append({"id": "map:" + str(fi.get("id", "")), "nome": str(fi.get("name", fi.get("id", ""))), "tilesets": ts, "objetos": objs if objs is Array else [],
-			"solido": sol if sol is Dictionary else {}})
+			"solido": sol if sol is Dictionary else {}, "luz": campos.get("light", {}) if campos.get("light") is Dictionary else {}})
 	var lista_assets = fichas.get("asset", [])
 	for fi in (lista_assets if lista_assets is Array else []):
 		var ref := "asset:" + str(fi.get("id", "")) if fi is Dictionary else ""
@@ -515,17 +524,143 @@ func _tilesets_de(fi) -> Array:
 
 
 # a arte de um objeto do mapa: a dele (art: asset:<id>) ou a primeira que mostra a ficha dele
-func _arte_do_objeto(o: Dictionary) -> Texture2D:
+func _ref_arte(o: Dictionary) -> String:
 	var ref := str(o.get("art", ""))
 	if ref == "":
 		var fi = por_ref.get(str(o.get("entity", "")))
 		if fi is Dictionary and fi.get("art") is Array and fi["art"].size() > 0:
 			ref = "asset:" + str(fi["art"][0])
-	if ref == "" or not por_ref.get(ref) is Dictionary:
+	return ref if ref != "" and por_ref.get(ref) is Dictionary else ""
+
+
+func _arte_do_objeto(o: Dictionary) -> Texture2D:
+	var ref := _ref_arte(o)
+	if ref == "":
 		return null
 	if not texturas.has(ref):
 		texturas[ref] = await _retrato_de(por_ref[ref])
 	return texturas[ref]
+
+
+# 009: a folha de um sprite: as animações (uma por tag; sem tags e com vários quadros, "default"), o pivô (o ponto de
+# uma slice com pivô, no quadro) e a parte desenhada do primeiro quadro (a caixa de colisão e de gatilho)
+func _folha(ref: String, tex: Texture2D) -> Dictionary:
+	if folhas.has(ref):
+		return folhas[ref]
+	var fo := {"frames": null, "pivo": null, "usado": Rect2(Vector2.ZERO, tex.get_size())}
+	var im0 := tex.get_image()
+	if im0:
+		var u := im0.get_used_rect()
+		if u.size.x > 0:
+			fo["usado"] = Rect2(u)
+	var sp = por_ref.get(ref, {}).get("sprite")
+	var d = await _json(str(sp.get("data", ""))) if sp is Dictionary else null
+	if d is Dictionary:
+		var lista := []
+		var fr = d.get("frames")
+		if fr is Array:
+			lista = fr
+		elif fr is Dictionary:
+			lista = fr.values()
+		var meta: Dictionary = d.get("meta", {}) if d.get("meta") is Dictionary else {}
+		for sl in meta.get("slices", []):
+			if not sl is Dictionary or not sl.get("keys") is Array or sl["keys"].is_empty():
+				continue
+			var k = sl["keys"][0]
+			if k is Dictionary and k.get("pivot") is Dictionary:
+				var b: Dictionary = k.get("bounds", {})
+				fo["pivo"] = Vector2(float(b.get("x", 0)) + float(k["pivot"].get("x", 0)), float(b.get("y", 0)) + float(k["pivot"].get("y", 0)))
+				break
+		var tags: Array = meta.get("frameTags", []) if meta.get("frameTags") is Array else []
+		if lista.size() > 1 and sp is Dictionary:
+			var img := Image.new()
+			if img.load_png_from_buffer(await _ler(str(sp.get("image", "")))) == OK:
+				var folha := ImageTexture.create_from_image(img)
+				var sf := SpriteFrames.new()
+				sf.remove_animation("default")
+				if tags.is_empty():
+					tags = [{"name": "default", "from": 0, "to": lista.size() - 1}]
+				for t in tags:
+					var nome := str(t.get("name", ""))
+					if nome == "" or sf.has_animation(nome):
+						continue
+					sf.add_animation(nome)
+					sf.set_animation_loop(nome, true)
+					sf.set_animation_speed(nome, 1000.0)  # a duração do quadro (ms) é o peso dele: 1000 quadros por segundo × ms
+					for i in range(int(t.get("from", 0)), mini(int(t.get("to", 0)), lista.size() - 1) + 1):
+						var q: Dictionary = lista[i].get("frame", {})
+						var at := AtlasTexture.new()
+						at.atlas = folha
+						at.region = Rect2(float(q.get("x", 0)), float(q.get("y", 0)), float(q.get("w", 0)), float(q.get("h", 0)))
+						sf.add_frame(nome, at, maxf(1.0, float(lista[i].get("duration", 100))))
+					if sf.get_frame_count(nome) == 0:
+						sf.remove_animation(nome)
+				if sf.get_animation_names().size() > 0:
+					fo["frames"] = sf
+	folhas[ref] = fo
+	return fo
+
+
+# 010: a sombra de uma peça. Quem anda (ou anima) leva uma elipse nos pés; a peça parada projeta a silhueta no chão,
+# para baixo e à direita (luz de cima à esquerda), achatada: (x, y) acima do pé vai para (x − 0,55·y, −0,3·y)
+func _sombra(no: Node2D, tex: Texture2D, desloc: Vector2, redonda: bool, usado: Rect2) -> void:
+	var cor := _cor(luz_mapa.get("shadow_color"), Color("#2b2230"))
+	if redonda:
+		var w := maxf(6.0, roundf(usado.size.x * 0.7))
+		var el := Sprite2D.new()
+		el.texture = _textura_radial(Vector2i(int(w), int(maxf(3.0, roundf(w * 0.35)))), cor, Color(cor, 0.0))
+		el.modulate = Color(cor, clampf(float(luz_mapa.get("shadow_alpha", 0.5)) + 0.2, 0.0, 1.0))
+		el.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		el.show_behind_parent = true
+		no.add_child(el)
+		return
+	if sombras == null:
+		return
+	var base := Node2D.new()
+	base.transform = Transform2D(Vector2(1, 0), Vector2(-0.55, -0.3), no.position)
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.centered = false
+	s.offset = desloc
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.material = _mat_sombra(cor)
+	base.add_child(s)
+	sombras.add_child(base)
+
+
+var _mat_sombra_cache := {}
+func _mat_sombra(cor: Color) -> ShaderMaterial:
+	# a silhueta em uma cor só: o shader troca a cor do pixel pela da sombra e mantém a transparência
+	var k := cor.to_html()
+	if _mat_sombra_cache.has(k):
+		return _mat_sombra_cache[k]
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item;\nuniform vec4 cor : source_color;\nvoid fragment() { COLOR = vec4(cor.rgb, texture(TEXTURE, UV).a); }\n"
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("cor", cor)
+	_mat_sombra_cache[k] = m
+	return m
+
+
+# 010: textura radial (luz e sombra dos pés): do centro à borda, em elipse quando não é quadrada
+func _textura_radial(tam: Vector2i, centro: Color, borda: Color) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, centro)
+	g.set_color(1, borda)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = maxi(1, tam.x)
+	t.height = maxi(1, tam.y)
+	return t
+
+
+func _cor(v, padrao: Color) -> Color:
+	return Color.html(str(v)) if v is String and Color.html_is_valid(str(v)) else padrao
+
 
 
 func _objeto(o: Dictionary) -> Dictionary:
@@ -552,16 +687,35 @@ func _objeto(o: Dictionary) -> Dictionary:
 		var ah := float(area[1])
 		r = Rect2(no.position + Vector2(-aw / 2.0, -ah - z), Vector2(aw, ah))
 	elif tex:
-		var spr := Sprite2D.new()
-		spr.texture = tex
-		spr.centered = false
-		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var fo := await _folha(_ref_arte(o), tex)
 		var tam := tex.get_size()
-		spr.offset = Vector2(-floorf(tam.x / 2.0), -tam.y - z)  # o pé no ponto (x, y); a altura sobe o desenho
-		no.add_child(spr)
-		r = Rect2(no.position + spr.offset, tam)
+		# o pé no ponto (x, y): o pivô da folha (009) ou o meio da base da imagem; a altura sobe o desenho
+		var pivo: Vector2 = fo["pivo"] if fo["pivo"] != null else Vector2(floorf(tam.x / 2.0), tam.y)
+		var desloc := -pivo - Vector2(0, z)
+		var desenho: Node2D
+		if fo["frames"] != null:
+			var an := AnimatedSprite2D.new()
+			an.sprite_frames = fo["frames"]
+			an.centered = false
+			an.offset = desloc
+			var nomes: PackedStringArray = an.sprite_frames.get_animation_names()
+			an.play("idle_down" if an.sprite_frames.has_animation("idle_down") else nomes[0])
+			desenho = an
+		else:
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.centered = false
+			spr.offset = desloc
+			desenho = spr
+		desenho.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		# a caixa (gatilho e colisão): numa folha com pivô, só a parte desenhada (o quadro tem folga); sem pivô, a imagem toda
+		var usado: Rect2 = fo["usado"] if fo["pivo"] != null else Rect2(Vector2.ZERO, tam)
+		r = Rect2(no.position + desloc + usado.position, usado.size)
+		if luz_mapa.get("shadows", false) == true and o.get("shadow", true) != false:
+			_sombra(no, tex, desloc, fo["frames"] != null or mov in ["topdown", "platform"], usado)
+		no.add_child(desenho)
 		if no is CharacterBody2D:
-			jog_arte = spr
+			jog_arte = desenho
 	else:  # sem arte: um marcador com o nome, para o objeto não sumir
 		var fi = por_ref.get(str(o.get("entity", "")))
 		var marca := ColorRect.new()
@@ -586,6 +740,16 @@ func _objeto(o: Dictionary) -> Dictionary:
 		no.add_child(forma)
 		if no is CharacterBody2D:
 			jog_caixa = Rect2(-w / 2.0, -hh, w, hh)
+	var lz = o.get("light")
+	if lz is Dictionary:  # 010: uma luz que sai do objeto
+		var raio := float(lz.get("radius", 96))
+		var luz := PointLight2D.new()
+		luz.texture = _textura_radial(Vector2i(int(raio * 2), int(raio * 2)), Color.WHITE, Color(1, 1, 1, 0))
+		luz.color = _cor(lz.get("color"), Color.WHITE)
+		luz.energy = float(lz.get("energy", 1.0))
+		luz.position = Vector2(0, -float(lz.get("height", 0)) - z)
+		luz.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		no.add_child(luz)
 	if no is CharacterBody2D:
 		jogador = no
 		jog_modo = mov
@@ -687,7 +851,30 @@ func _physics_process(delta: float) -> void:
 	jogador.move_and_slide()
 	if not ocupado:
 		_gatilhos(apertou)
-	if jog_arte and dx != 0.0:
+	if jog_arte is AnimatedSprite2D:  # 009: walk_<dir> andando, idle_<dir> parado; side espelhado para a esquerda
+		var v := jogador.velocity
+		var anda := absf(v.x) + absf(v.y) > 1.0 and jog_modo != "platform" or absf(v.x) > 1.0
+		if anda:
+			if absf(v.x) >= absf(v.y) or jog_modo == "platform":
+				jog_dir = "side"
+				jog_esq = v.x < 0.0
+			else:
+				jog_dir = "down" if v.y > 0.0 else "up"
+		var sf: SpriteFrames = jog_arte.sprite_frames
+		var pre := "walk_" if anda else "idle_"
+		var lado := ("left" if jog_esq else "right") if jog_dir == "side" else jog_dir
+		var nome := pre + lado
+		var espelha := false
+		if not sf.has_animation(nome):
+			nome = pre + jog_dir
+			espelha = jog_dir == "side" and jog_esq
+		if not sf.has_animation(nome):
+			nome = pre + "down"
+		if sf.has_animation(nome):
+			if jog_arte.animation != nome:
+				jog_arte.play(nome)
+			jog_arte.flip_h = espelha
+	elif jog_arte and dx != 0.0:
 		jog_arte.flip_h = dx < 0.0
 	cam.position = jogador.position
 	if entrada.size() > 0:
@@ -709,7 +896,8 @@ func _physics_process(delta: float) -> void:
 
 func _estado_jogador() -> Dictionary:
 	return {"x": snappedf(jogador.position.x, 0.01), "y": snappedf(jogador.position.y, 0.01), "chao": jogador.is_on_floor(), "modo": jog_modo,
-		"entrada": entrada.size(), "ocupado": ocupado}
+		"entrada": entrada.size(), "ocupado": ocupado, "anim": str(jog_arte.animation) if jog_arte is AnimatedSprite2D else "",
+		"espelhado": bool(jog_arte.flip_h) if jog_arte else false}
 
 
 func _relatar_jogador(sempre: bool) -> void:
@@ -932,6 +1120,8 @@ func _abrir(id: String) -> void:
 	var tiles := 0
 	jog_tile = 16.0
 	var primeiro := true
+	luz_mapa = m.get("luz", {})
+	sombras = null
 	var ordens := {}   # nome da camada → posição no arquivo (para pôr os objetos entre as camadas)
 	var topo := 0
 	limites = Rect2()
@@ -985,6 +1175,16 @@ func _abrir(id: String) -> void:
 			var r := Rect2(camada.position, Vector2(w * tw, int(tm.get("height", 1)) * th))
 			limites = r if primeiro else limites.merge(r)
 			primeiro = false
+	# 010: o ambiente do mapa e o grupo das sombras projetadas (embaixo dos objetos, em cima do chão)
+	if luz_mapa.has("ambient"):
+		var amb := CanvasModulate.new()
+		amb.color = _cor(luz_mapa["ambient"], Color.WHITE)
+		mundo.add_child(amb)
+	if luz_mapa.get("shadows", false) == true:
+		sombras = CanvasGroup.new()
+		sombras.z_index = topo
+		sombras.self_modulate = Color(1, 1, 1, clampf(float(luz_mapa.get("shadow_alpha", 0.5)), 0.0, 1.0))
+		mundo.add_child(sombras)
 	# M4: os objetos, cada um sobre a sua camada (sem camada: por cima de todas), em ordem de profundidade pelo pé
 	var grupos := {}
 	var objetos := []
@@ -1029,6 +1229,8 @@ func _abrir(id: String) -> void:
 		mundo.add_child(borda)
 	if jogador:  # M5: a câmera segue o jogador, de perto, sem sair do mapa
 		z = maxf(z, vp.y / (14.0 * maxf(8.0, jog_tile)))
+		if tela_mundo.y > 0:  # 010: o projeto diz quanto do mundo a câmera mostra
+			z = vp.y / tela_mundo.y
 		cam.position = jogador.position
 		cam.limit_left = int(limites.position.x)
 		cam.limit_top = int(limites.position.y)
