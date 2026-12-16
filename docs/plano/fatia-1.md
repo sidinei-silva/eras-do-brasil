@@ -774,3 +774,27 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     - Conteúdo: `07dc954`, `b717707`, `d5a67d6`.
     - Eras: `d0c8306`, `5b1f7b1`, `d2953fb`.
   - **Pendente para depois.** Os coletáveis pequenos (galho, pedra, fibra) e a interface ainda são do VMV.
+- 16/12/2026 — **A Travessia virou um caminho de 5 áreas.**
+  - **Por que mudou.**
+    - O Sidinei quer a sensação do tutorial do Albion Online (vídeos e legendas que ele mandou).
+    - O diretor de arte da IDE decidiu a escala, e o Sidinei aprovou de antemão: tela de 640×360, boneco de 40 px,
+      mapa de 3200×1440 (`decision:escala_do_mundo`; US$ 0,35).
+  - **A arte foi refeita na escala nova e revisada inteira.**
+    - Árvores de borda, de destaque e a baraúna de referência; mandacaru em candelabro.
+    - Pontos de coleta: arbusto seco, lajedo e caroá.
+    - Porteira de raiz (fechada e aberta), fogueira, bornal, marco no chão e saída na névoa.
+    - Chãos de decalque: trilha, queimado, varrido e lajedo.
+    - Ícones de 24 px e a interface na 2ª versão (D7 segue).
+    - O teiú perdeu o magenta.
+    - Saíram 11 peças antigas.
+  - **Recompensa do s4:** o gibão de couro no bornal (`item:gibao_de_couro`). Foi trocado o chapéu da proposta porque o
+    tocado já usa chapéu.
+  - **Mapa:** gerado por `art/source/vmv/_gen/mapa_travessia.py`, com 620 objetos e 28% andável.
+  - **Problemas da IDE registrados:**
+    - 011: o `when` não esconde o objeto, então a porteira nunca abre e o bornal aparece antes. É bloqueante para a E7
+      e será corrigido lá.
+    - 012: não há tecla de correr.
+  - **Commits.**
+    - Conteúdo: `276828c`, `1e1bfd3`.
+    - IDE: `2cc00a6`.
+    - Eras: `4868862`.
