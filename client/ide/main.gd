@@ -65,6 +65,7 @@ var folhas := {}                      # 009: asset:<id> → {"frames": SpriteFra
 var luz_mapa := {}                    # 010: o light do mapa aberto
 var sombras: CanvasGroup = null       # 010: as sombras projetadas do mapa aberto (num grupo, sombras sobrepostas não somam)
 var tela_mundo := Vector2.ZERO        # 010: o screen do jogo.json (quanto do mundo a câmera mostra)
+var vinheta: Sprite2D = null          # 010: a vinheta do mapa aberto (segue a câmera)
 var jog_tile := 16.0
 var jog_caixa := Rect2()             # a caixa de colisão do jogador, relativa ao pé
 # M6: eventos e missões
@@ -287,6 +288,9 @@ func _abrir_zip() -> bool:
 
 # no PC, a IDE regrava o pacote e o jogo.json sai por último: quando ele muda, recarrega sozinho
 func _process(delta: float) -> void:
+	if vinheta and is_instance_valid(vinheta):  # 010: a vinheta cobre a área que a câmera mostra
+		vinheta.position = cam.get_screen_center_position()
+		vinheta.scale = get_viewport_rect().size / cam.zoom / 256.0 * 1.02
 	if toque:
 		toque.mostrar(aberto != "" and jogador != null and is_instance_valid(jogador) and not ocupado and _menu == null and _sistema == null, jog_modo)
 	if aberto != "" and jogador == null and _menu == null:
@@ -644,10 +648,16 @@ func _mat_sombra(cor: Color) -> ShaderMaterial:
 
 
 # 010: textura radial (luz e sombra dos pés): do centro à borda, em elipse quando não é quadrada
-func _textura_radial(tam: Vector2i, centro: Color, borda: Color) -> GradientTexture2D:
+func _textura_radial(tam: Vector2i, centro: Color, borda: Color, bandas := 0) -> GradientTexture2D:
 	var g := Gradient.new()
 	g.set_color(0, centro)
 	g.set_color(1, borda)
+	if bandas > 1:  # anéis de cor chapada (pixel art), do centro à borda, em vez de degradê liso
+		g.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+		g.remove_point(1)
+		for i in range(1, bandas + 1):
+			var t := float(i) / float(bandas + 1)
+			g.add_point(t, centro.lerp(borda, float(i) / float(bandas)))
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill = GradientTexture2D.FILL_RADIAL
@@ -744,7 +754,7 @@ func _objeto(o: Dictionary) -> Dictionary:
 	if lz is Dictionary:  # 010: uma luz que sai do objeto
 		var raio := float(lz.get("radius", 96))
 		var luz := PointLight2D.new()
-		luz.texture = _textura_radial(Vector2i(int(raio * 2), int(raio * 2)), Color.WHITE, Color(1, 1, 1, 0))
+		luz.texture = _textura_radial(Vector2i(int(raio * 2), int(raio * 2)), Color.WHITE, Color(1, 1, 1, 0), int(lz.get("bands", 0)))
 		luz.color = _cor(lz.get("color"), Color.WHITE)
 		luz.energy = float(lz.get("energy", 1.0))
 		luz.position = Vector2(0, -float(lz.get("height", 0)) - z)
@@ -1180,6 +1190,23 @@ func _abrir(id: String) -> void:
 		var amb := CanvasModulate.new()
 		amb.color = _cor(luz_mapa["ambient"], Color.WHITE)
 		mundo.add_child(amb)
+	vinheta = null
+	if float(luz_mapa.get("vignette", 0)) > 0.0:  # 010: as bordas da tela escurecem
+		vinheta = Sprite2D.new()
+		var vt := GradientTexture2D.new()
+		var vg := Gradient.new()
+		vg.set_color(0, Color(0, 0, 0, 0))
+		vg.set_color(1, Color(0, 0, 0, clampf(float(luz_mapa["vignette"]), 0.0, 1.0)))
+		vg.add_point(0.55, Color(0, 0, 0, 0))
+		vt.gradient = vg
+		vt.fill = GradientTexture2D.FILL_RADIAL
+		vt.fill_from = Vector2(0.5, 0.5)
+		vt.fill_to = Vector2(1.05, 1.05)
+		vt.width = 256
+		vt.height = 256
+		vinheta.texture = vt
+		vinheta.z_index = 4000
+		mundo.add_child(vinheta)
 	if luz_mapa.get("shadows", false) == true:
 		sombras = CanvasGroup.new()
 		sombras.z_index = topo
