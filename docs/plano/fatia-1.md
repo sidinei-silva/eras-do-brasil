@@ -754,3 +754,23 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   marcadores pelas peças; ids das fichas sem "vmv" (a tag marca o placeholder). Referência do checkpoint: capturas da
   Steam de Soulash 2 e Lair of the Leviathan, só no rascunho (não versionadas). Problema 009 (o jogo da IDE não anima o
   boneco e não respeita o pivô): corrigir na IDE antes da E7. A paleta do projeto já é a ficha `style:palette_b2`.
+- 15/12/2026 — **E4 refeita (nova direção de arte; espera o ok da imagem).**
+  - **Por que mudou.** O Sidinei recusou o visual do checkpoint E4: o tocado estava feio e o mundo, sem vida. Foram
+    comparadas três provas de câmera (3/4, isométrica e 2.5D). Ficou decidido: 3/4 de cima, com a luz e a sombra
+    projetada do motor, boneco de ~40 px, rampas de sombra fria e de luz quente fora da B2, e tela de 480×270
+    (`decision:camera_luz_e_vida`).
+  - **O que foi refeito.**
+    - O tocado (18 quadros, 4 direções), o teiú em 3/4 e o tileset.
+    - 17 peças de cenário em grupos: árvore de caatinga, mandacaru, pedras, touceiras, manchas de chão e o núcleo do
+      acampamento da lamparina.
+    - O mapa tem 158 objetos, com hora de fim de tarde, a luz da lamparina em anéis e vinheta.
+  - **Na IDE.** Problemas 009 (animação e pivô) e 010 (luz e sombra, bloqueante) corrigidos, com o `screen` do jogo.
+    `make test` passou.
+  - **Avaliação.** O diretor de arte da IDE avaliou duas vezes (US$ 0,43 + US$ 0,36). Na 2ª nota, cinco das seis
+    subiram (silhueta 3, leitura 4, paleta 3, luz 3, escala 4, limpeza 3). As 5 correções que ele pediu foram
+    aplicadas.
+  - **Commits.**
+    - IDE: `1bae004`, `16313d1`.
+    - Conteúdo: `07dc954`, `b717707`, `d5a67d6`.
+    - Eras: `d0c8306`, `5b1f7b1`, `d2953fb`.
+  - **Pendente para depois.** Os coletáveis pequenos (galho, pedra, fibra) e a interface ainda são do VMV.
