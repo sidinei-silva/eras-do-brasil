@@ -1,0 +1,10 @@
+{
+  "HpBase": 28,
+  "HpPerPoint": 4,
+  "DefenseBase": 10,
+  "BaseMove": 5,
+  "PlayerActions": 3,
+  "MaxAttacksPerTurn": 2,
+  "SecondAttackPenalty": 5,
+  "DefendBonus": 2
+}
