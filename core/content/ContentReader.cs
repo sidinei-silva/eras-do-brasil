@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Collections.Immutable;
+using System.Text.Json;
+using Eras.Core.Combat;
+using Eras.Core.Items;
+
+namespace Eras.Core.Content;
+
+/// <summary>
+/// Lê do conteúdo exportado pela IDE (fichas.json: { tipo: [ { id, name, fields } ] }) a receita e os números da arma
+/// e do inimigo. A regra é código; o número é dado da ficha.
+/// </summary>
+public sealed class ContentReader
+{
+    private readonly JsonElement _root;
+
+    public ContentReader(string fichasJson)
+    {
+        _root = JsonDocument.Parse(fichasJson).RootElement.Clone();
+    }
+
+    public Recipe Recipe(string itemId)
+    {
+        var fields = Fields("item", itemId);
+        var list = ImmutableArray.CreateBuilder<ItemStack>();
+        foreach (var r in fields.GetProperty("recipe").EnumerateArray())
+            list.Add(new ItemStack(Bare(r.GetProperty("item").GetString()!), r.GetProperty("amount").GetInt32()));
+        return new Recipe(itemId, list.ToImmutable());
+    }
+
+    public Weapon Weapon(string itemId)
+    {
+        var e = Entity("item", itemId);
+        var s = e.GetProperty("fields").GetProperty("stats");
+        return new Weapon(itemId, e.GetProperty("name").GetString()!, DiceExpr.Parse(s.GetProperty("dano").GetString()!),
+            Int(s, "alcance", 1), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0));
+    }
+
+    public FighterStats Enemy(string enemyId)
+    {
+        var e = Entity("enemy", enemyId);
+        var s = e.GetProperty("fields").GetProperty("stats");
+        return new FighterStats(enemyId, e.GetProperty("name").GetString()!, Int(s, "hp", 1), Int(s, "defesa", 10),
+            Int(s, "ataque", 0), DiceExpr.Parse(s.GetProperty("dano").GetString()!), Int(s, "acoes", 2),
+            Int(s, "movimento", 3), Int(s, "alcance", 1));
+    }
+
+    private JsonElement Entity(string type, string id)
+    {
+        foreach (var e in _root.GetProperty(type).EnumerateArray())
+            if (e.GetProperty("id").GetString() == id)
+                return e;
+        throw new KeyNotFoundException($"{type}:{id} não está no conteúdo");
+    }
+
+    private JsonElement Fields(string type, string id) => Entity(type, id).GetProperty("fields");
+
+    private static int Int(JsonElement o, string name, int fallback) =>
+        o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : fallback;
+
+    private static string Bare(string reference) => reference.Contains(':') ? reference[(reference.IndexOf(':') + 1)..] : reference;
+}
