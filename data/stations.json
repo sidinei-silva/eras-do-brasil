@@ -1,0 +1,22 @@
+{
+  "Crafting": [
+    { "Event": "map:travessia/bancada", "Item": "facao_rustico", "EquipIfEmptyHand": true }
+  ],
+  "Combat": [
+    {
+      "Event": "map:travessia/arena",
+      "Enemy": "teiu_rachado",
+      "Width": 7,
+      "Height": 5,
+      "PlayerX": 1,
+      "PlayerY": 2,
+      "EnemyX": 5,
+      "EnemyY": 2,
+      "WinVar": "$teiu_limpo",
+      "PlayerSprite": "asset:tocado",
+      "PlayerFrame": 12,
+      "EnemySprite": "asset:teiu_rachado",
+      "EnemyFrame": 0
+    }
+  ]
+}

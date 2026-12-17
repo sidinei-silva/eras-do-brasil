@@ -1,6 +1,7 @@
 #nullable enable
 using System.Linq;
 using Eras.Client.Hud;
+using Eras.Client.Play;
 using Godot;
 
 namespace Eras.Client;
@@ -13,7 +14,9 @@ namespace Eras.Client;
 /// Para os testes: --eras-shot=arquivo.png e --eras-shot-after=segundos tiram uma foto e fecham;
 /// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu;
 /// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário assim que o mapa abre;
-/// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo).
+/// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
+/// --eras-event=chave abre a tela do evento (bancada, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
+/// --eras-auto fabrica ou joga a luta sozinho (teste).
 /// </summary>
 public partial class Eras : Node
 {
@@ -26,6 +29,9 @@ public partial class Eras : Node
     private UiKit _kit = null!;
     private HudView? _hud;
     private InventoryWindow? _inventory;
+    private StationsConfig _stations = null!;
+    private PlayState _play = null!;
+    private Control? _modal;
     private bool _openingDone;
 
     /// <summary>Escreve no registro do HUD (combate, fabricação). Sem HUD, não faz nada.</summary>
@@ -34,11 +40,14 @@ public partial class Eras : Node
     public override void _Ready()
     {
         Jogo = GetNode("/root/Jogo");
+        ProcessMode = ProcessModeEnum.Always;   // as telas do Eras pausam o jogo e continuam rodando
         Jogo.Set("titulo_proprio", true);
         Jogo.Set("hud_proprio", true);
         _cfg = OpeningConfig.Load();
         _hudCfg = HudConfig.Load();
         _kit = new UiKit(Jogo);
+        _stations = StationsConfig.Load();
+        _play = new PlayState(Jogo, _hudCfg);
         _ui = new CanvasLayer { Layer = 50 };
         AddChild(_ui);
         // o HUD fica na camada das telas do player (1), antes delas na árvore: o diálogo e o menu cobrem o HUD
@@ -49,6 +58,7 @@ public partial class Eras : Node
         Jogo.Connect("titulo_aberto", Callable.From(OnTitle));
         Jogo.Connect("mapa_aberto", Callable.From((string _) => ShowHud()));
         Jogo.Connect("aviso_novo", Callable.From((string texto) => Log(texto)));
+        Jogo.Connect("evento", Callable.From((string chave) => OnEvent(chave)));
         _openingDone = Arg("eras-skip-opening") != null;
         if (Arg("eras-shot") is { } shot)
             GetTree().CreateTimer(double.Parse(Arg("eras-shot-after") ?? "3", System.Globalization.CultureInfo.InvariantCulture))
@@ -73,7 +83,7 @@ public partial class Eras : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_hud == null || _inventory != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I })
+        if (_hud == null || _inventory != null || _modal != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I })
             return;
         GetViewport().SetInputAsHandled();
         OpenInventory();
@@ -84,6 +94,26 @@ public partial class Eras : Node
         _inventory = new InventoryWindow(Jogo, _hudCfg, _kit);
         _inventory.TreeExited += () => _inventory = null;
         _ui.AddChild(_inventory);
+    }
+
+    /// <summary>Um evento do mapa rodou: se for uma bancada ou uma luta (data/stations.json), abre a tela dela.</summary>
+    private void OnEvent(string key)
+    {
+        if (_modal != null && IsInstanceValid(_modal))
+            return;
+        foreach (var c in _stations.Crafting)
+            if (c.Event == key)
+                OpenModal(new CraftingWindow(Jogo, _play, c, _kit, _hudCfg, Log));
+        foreach (var c in _stations.Combat)
+            if (c.Event == key && !Jogo.Call("variavel", c.WinVar).AsBool())
+                OpenModal(new CombatWindow(Jogo, _play, c, _kit, _hudCfg, Log));
+    }
+
+    private void OpenModal(Control w)
+    {
+        _modal = w;
+        w.TreeExited += () => _modal = null;
+        _ui.AddChild(w);
     }
 
     private void OnTitle()
@@ -111,11 +141,16 @@ public partial class Eras : Node
         {
             Jogo.Connect("mapa_aberto", Callable.From((string _) =>
             {
+                if (Arg("eras-set") is { } sets)
+                    foreach (var kv in sets.Split(';'))
+                        if (kv.Split('=', 2) is [var k, var v])
+                            Jogo.Call("mudar_variavel", k, v == "true" ? true : v == "false" ? false
+                                : double.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : v);
                 if (Arg("eras-log") is { } t)
                     foreach (var line in t.Split('|'))
                         Log(line);
-                if (int.TryParse(Arg("eras-enter") ?? "", out var presses))
-                    PressEnter(presses);
+                if (int.TryParse(Arg("eras-enter") ?? "", out var presses) || Arg("eras-event") != null)
+                    PressEnter(presses, Arg("eras-event"));
                 if (Arg("eras-inventory") != null && _inventory == null)
                     OpenInventory();
             }), (uint)ConnectFlags.OneShot | (uint)ConnectFlags.Deferred);
@@ -158,14 +193,31 @@ public partial class Eras : Node
         return f.TryGetValue(key, out var v) ? v.AsString() : "";
     }
 
-    /// <summary>Teste: aperta Enter n vezes, uma a cada 0,4 s (passa o diálogo).</summary>
-    private async void PressEnter(int n)
+    /// <summary>Teste: aperta Enter n vezes, uma a cada 0,4 s (passa o diálogo); depois roda o evento, se houver.</summary>
+    private async void PressEnter(int n, string? thenEvent)
     {
         for (int i = 0; i < n; i++)
         {
             await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout);
             foreach (var down in new[] { true, false })
                 Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
+        }
+        await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
+        if (thenEvent != null)
+            OnEvent(thenEvent);
+        if (Arg("eras-auto") == null)
+            return;
+        if (_modal is CraftingWindow cw)
+        {
+            cw.Craft();
+            GD.Print($"ERAS fabricou facao={Jogo.Call("variavel", "$item_facao_rustico")} mao={Jogo.Call("variavel", "$arma_equipada")}");
+        }
+        else if (_modal is CombatWindow fight)
+        {
+            fight.AutoPlay();
+            await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
+            fight.Finish();
+            GD.Print($"ERAS depois teiu_limpo={Jogo.Call("variavel", "$teiu_limpo")} vida={Jogo.Call("variavel", "$vida")}");
         }
     }
 

@@ -82,11 +82,7 @@ public partial class InventoryWindow : Control
         }
     }
 
-    private void SetPlayerFrozen(bool frozen)
-    {
-        if (_jogo.Call("jogador").AsGodotObject() is Node p && IsInstanceValid(p))
-            p.ProcessMode = frozen ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
-    }
+    private void SetPlayerFrozen(bool on) => GetTree().Paused = on;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
 
     private int Count(string id)
     {
