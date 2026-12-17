@@ -6,5 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../core/Eras.Core.csproj" />
+    <!-- constantes do client (data/): vão dentro do assembly, para valer no jogo exportado -->
+    <EmbeddedResource Include="../data/opening.json" LogicalName="data/opening.json" />
   </ItemGroup>
 </Project>
