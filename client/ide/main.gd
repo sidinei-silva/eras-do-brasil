@@ -63,6 +63,10 @@ var jog_dir := "down"                 # 009: para onde o boneco olha (down | up 
 var jog_esq := false                  # 009: olhando para a esquerda (espelha o side)
 var folhas := {}                      # 009: asset:<id> → {"frames": SpriteFrames|null, "pivo": Vector2|null, "usado": Rect2}
 var luz_mapa := {}                    # 010: o light do mapa aberto
+var luzes_pulso: Array = []           # luzes com pulse: [luz, energia, período em s]
+var condicionais: Array = []          # 011: objetos com when: [nó, when, sombras soltas]; aparecem e somem com ele
+var _sombras_do_obj: Array = []       # as sombras soltas (na camada de sombras) do objeto que está sendo montado
+var sombras_vivas: Array = []         # silhueta de quem anda: [desenho, cópia-sombra], sincronizadas a cada frame
 var sombras: CanvasGroup = null       # 010: as sombras projetadas do mapa aberto (num grupo, sombras sobrepostas não somam)
 var tela_mundo := Vector2.ZERO        # 010: o screen do jogo.json (quanto do mundo a câmera mostra)
 var vinheta: Sprite2D = null          # 010: a vinheta do mapa aberto (segue a câmera)
@@ -288,6 +292,19 @@ func _abrir_zip() -> bool:
 
 # no PC, a IDE regrava o pacote e o jogo.json sai por último: quando ele muda, recarrega sozinho
 func _process(delta: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for p in luzes_pulso:
+		if is_instance_valid(p[0]):
+			p[0].energy = p[1] * (0.675 + 0.325 * sin(t * TAU / p[2]))
+	for c in condicionais:
+		_aplicar_when(c)
+	for p in sombras_vivas:
+		if is_instance_valid(p[0]) and is_instance_valid(p[1]):
+			if p[1].animation != p[0].animation:
+				p[1].animation = p[0].animation
+			p[1].frame = p[0].frame
+			p[1].flip_h = p[0].flip_h
+			p[1].visible = p[0].is_visible_in_tree()
 	if vinheta and is_instance_valid(vinheta):  # 010: a vinheta cobre a área que a câmera mostra
 		vinheta.position = cam.get_screen_center_position()
 		vinheta.scale = get_viewport_rect().size / cam.zoom / 256.0 * 1.02
@@ -607,21 +624,63 @@ func _folha(ref: String, tex: Texture2D) -> Dictionary:
 
 # 010: a sombra de uma peça. Quem anda (ou anima) leva uma elipse nos pés; a peça parada projeta a silhueta no chão,
 # para baixo e à direita (luz de cima à esquerda), achatada: (x, y) acima do pé vai para (x − 0,55·y, −0,3·y)
-func _sombra(no: Node2D, tex: Texture2D, desloc: Vector2, redonda: bool, usado: Rect2) -> void:
+func _sombra(no: Node2D, tex: Texture2D, desloc: Vector2, redonda: bool, usado: Rect2, desenho: Node2D = null) -> void:
 	var cor := _cor(luz_mapa.get("shadow_color"), Color("#2b2230"))
 	if redonda:
-		var w := maxf(6.0, roundf(usado.size.x * 0.7))
+		# a elipse de quem anda: do tamanho do corpo, puxada para o lado em que as sombras do mapa caem (luz de cima
+		# à esquerda), firme no centro, para assentar o boneco no chão como as peças paradas
+		var w := maxf(10.0, roundf(usado.size.x * 1.05))
 		var el := Sprite2D.new()
-		el.texture = _textura_radial(Vector2i(int(w), int(maxf(3.0, roundf(w * 0.35)))), cor, Color(cor, 0.0))
-		el.modulate = Color(cor, clampf(float(luz_mapa.get("shadow_alpha", 0.5)) + 0.2, 0.0, 1.0))
+		# a altura vem da largura, mas um bicho baixo e comprido (lagarto) não faz sombra mais alta que metade dele
+		var h := maxf(4.0, minf(roundf(w * 0.32), roundf(usado.size.y * 0.5)))
+		el.texture = _textura_radial(Vector2i(int(w), int(h)), cor, Color(cor, 0.0))
+		el.modulate = Color(cor, clampf(float(luz_mapa.get("shadow_alpha", 0.5)) + 0.35, 0.0, 1.0))
+		el.position = Vector2(roundf(w * 0.18), 0.0 if str(luz_mapa.get("shadow_dir", "front")) == "back" else 1.0)
+		# quem é bem mais comprido que alto (lagarto, cobra visto de cima) está deitado: a sombra vai sob o corpo
+		# todo, no centro dele, só 2 px para o lado da luz; senão o bicho parece flutuar sobre ela
+		if usado.size.x > usado.size.y * 1.6:
+			w = roundf(usado.size.x * 0.85)
+			h = maxf(4.0, roundf(usado.size.y * 0.75))
+			el.texture = _textura_radial(Vector2i(int(w), int(h)), cor, Color(cor, 0.0))
+			el.position = desloc + usado.position + usado.size / 2.0 + Vector2(2.0, 2.0)
 		el.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		el.show_behind_parent = true
 		no.add_child(el)
+		# 17/12: quem anda também projeta a silhueta, como as peças paradas (senão só ele fica sem sombra no mapa):
+		# uma cópia do desenho, inclinada para o mesmo lado, que segue o quadro e o espelhamento a cada frame
+		if desenho is AnimatedSprite2D and luz_mapa.get("moving_silhouette", true) != false:
+			var an := desenho as AnimatedSprite2D
+			var queda_v := Vector2(-0.55, 0.3) if str(luz_mapa.get("shadow_dir", "front")) == "back" else Vector2(-0.55, -0.3)
+			var base_v := Node2D.new()
+			base_v.transform = Transform2D(Vector2(1, 0), queda_v, Vector2.ZERO)
+			base_v.show_behind_parent = true
+			var copia := AnimatedSprite2D.new()
+			copia.sprite_frames = an.sprite_frames
+			copia.centered = false
+			copia.offset = desloc
+			copia.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			copia.material = _mat_sombra(cor)
+			copia.modulate = Color(1, 1, 1, clampf(float(luz_mapa.get("shadow_alpha", 0.5)), 0.0, 1.0))
+			base_v.add_child(copia)
+			no.add_child(base_v)
+			sombras_vivas.append([an, copia])
 		return
 	if sombras == null:
 		return
+	# a sombra de contato: uma mancha macia no pé, que assenta a peça no chão (sem ela a peça parece flutuar)
+	if luz_mapa.get("contact_shadow", true) != false:
+		var cw := maxf(8.0, roundf(usado.size.x * 0.6))
+		var ct := Sprite2D.new()
+		ct.texture = _textura_radial(Vector2i(int(cw), int(maxf(4.0, roundf(cw * 0.3)))), cor, Color(cor, 0.0))
+		ct.position = no.position + Vector2(desloc.x + usado.position.x + usado.size.x / 2.0, -2.0)
+		ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sombras.add_child(ct)
+		_sombras_do_obj.append(ct)
+	# para onde a silhueta cai: front = para baixo e à direita (padrão); back = para trás e à direita, por trás da
+	# peça, como no 3/4 visto de cima (a base fica colada no chão)
+	var queda := Vector2(-0.55, 0.3) if str(luz_mapa.get("shadow_dir", "front")) == "back" else Vector2(-0.55, -0.3)
 	var base := Node2D.new()
-	base.transform = Transform2D(Vector2(1, 0), Vector2(-0.55, -0.3), no.position)
+	base.transform = Transform2D(Vector2(1, 0), queda, no.position)
 	var s := Sprite2D.new()
 	s.texture = tex
 	s.centered = false
@@ -630,6 +689,7 @@ func _sombra(no: Node2D, tex: Texture2D, desloc: Vector2, redonda: bool, usado: 
 	s.material = _mat_sombra(cor)
 	base.add_child(s)
 	sombras.add_child(base)
+	_sombras_do_obj.append(base)
 
 
 var _mat_sombra_cache := {}
@@ -675,6 +735,7 @@ func _cor(v, padrao: Color) -> Color:
 
 func _objeto(o: Dictionary) -> Dictionary:
 	# M5: quem o jogador controla vira corpo com física; o que bloqueia, corpo parado; o resto, só desenho
+	_sombras_do_obj = []
 	var mov := str(o.get("move", "")) if jogador == null else ""
 	var no: Node2D
 	if mov in ["topdown", "platform"]:
@@ -722,7 +783,7 @@ func _objeto(o: Dictionary) -> Dictionary:
 		var usado: Rect2 = fo["usado"] if fo["pivo"] != null else Rect2(Vector2.ZERO, tam)
 		r = Rect2(no.position + desloc + usado.position, usado.size)
 		if luz_mapa.get("shadows", false) == true and o.get("shadow", true) != false:
-			_sombra(no, tex, desloc, fo["frames"] != null or mov in ["topdown", "platform"], usado)
+			_sombra(no, tex, desloc, fo["frames"] != null or mov in ["topdown", "platform"], usado, desenho)
 		no.add_child(desenho)
 		if no is CharacterBody2D:
 			jog_arte = desenho
@@ -758,14 +819,25 @@ func _objeto(o: Dictionary) -> Dictionary:
 		luz.color = _cor(lz.get("color"), Color.WHITE)
 		luz.energy = float(lz.get("energy", 1.0))
 		luz.position = Vector2(0, -float(lz.get("height", 0)) - z)
+		var desl = lz.get("offset")
+		if desl is Array and desl.size() == 2:  # tira a luz do centro do objeto (x, y em px)
+			luz.position += Vector2(float(desl[0]), float(desl[1]))
+		if float(lz.get("flat", 0)) > 0:  # luz deitada no chão (vista 3/4): achata na altura
+			luz.scale = Vector2(1.0, float(lz.get("flat")))
 		luz.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		no.add_child(luz)
+		if float(lz.get("pulse", 0)) > 0:  # a luz respira: a energia vai de 35% a 100% num ciclo de pulse segundos
+			luzes_pulso.append([luz, luz.energy, float(lz.get("pulse"))])
 	if no is CharacterBody2D:
 		jogador = no
 		jog_modo = mov
 		var padrao := 110.0 if mov == "platform" else 90.0
 		jog_vel = float(o.get("speed", padrao)) if float(o.get("speed", 0)) > 0 else padrao
 		jog_pulo = float(o.get("jump", 0)) if float(o.get("jump", 0)) > 0 else jog_tile * 3.0
+	# 011: com when, o objeto inteiro (desenho, colisão e sombra) só existe enquanto a condição vale
+	if str(o.get("when", "")).strip_edges() != "":
+		condicionais.append([no, str(o.get("when")), _sombras_do_obj.duplicate()])
+		_aplicar_when(condicionais[-1])
 	return {"no": no, "arte": tex != null, "rect": r}
 
 
@@ -1000,6 +1072,7 @@ func _limpar() -> void:
 	jogador = null
 	jog_arte = null
 	gatilhos = []
+	condicionais = []
 	_dica_inter = null
 
 
@@ -1008,6 +1081,12 @@ func _titulo() -> void:
 	cam.position = Vector2.ZERO
 	cam.zoom = Vector2.ONE
 	RenderingServer.set_default_clear_color(Color(0.08, 0.09, 0.11))
+	if _ponte and _ponte.get("titulo_proprio") == true and not jogo.is_empty():
+		# o código do jogo desenha o próprio título (Jogo.titulo_proprio): aqui só fica o fundo e o aviso
+		estado = {"tela": "titulo", "nome": str(jogo.get("name", "")), "titulo_proprio": true, "inicio": _inicio()}
+		_relatar()
+		_sinal("titulo_aberto", [])
+		return
 	tela = Control.new()
 	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.add_child(tela)
@@ -1131,6 +1210,8 @@ func _abrir(id: String) -> void:
 	jog_tile = 16.0
 	var primeiro := true
 	luz_mapa = m.get("luz", {})
+	luzes_pulso.clear()
+	sombras_vivas.clear()
 	sombras = null
 	var ordens := {}   # nome da camada → posição no arquivo (para pôr os objetos entre as camadas)
 	var topo := 0
@@ -1408,6 +1489,20 @@ func _eventos_de_inicio(mapa: String) -> void:
 			return
 		if str(g["o"].get("trigger")) == "start" and _pode(g):
 			await _rodar(g)
+
+
+# 011: mostra ou esconde o objeto conforme o when; escondido, sai da física (não colide) e a sombra some junto
+func _aplicar_when(c: Array) -> void:
+	if not is_instance_valid(c[0]):
+		return
+	var vale: bool = missoes.vale(c[1])
+	if c[0].visible == vale:
+		return
+	c[0].visible = vale
+	c[0].process_mode = Node.PROCESS_MODE_INHERIT if vale else Node.PROCESS_MODE_DISABLED
+	for sb in c[2]:
+		if is_instance_valid(sb):
+			sb.visible = vale
 
 
 func _evento_de(g: Dictionary) -> Dictionary:

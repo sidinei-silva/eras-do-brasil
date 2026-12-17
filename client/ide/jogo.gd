@@ -15,8 +15,41 @@ signal evento(chave: String)
 signal conversa_acabou(no: String)
 ## Um jogo salvo foi carregado.
 signal jogo_carregado(espaco: String)
+## O título do jogo abriu (só com titulo_proprio = true: aí é o seu código que desenha o título).
+signal titulo_aberto()
 
 var principal = null  # o jogo da IDE (ide/main.gd); null até ele abrir
+## true: o seu código desenha o título do jogo (ponha no _ready). O jogo não mostra o dele e avisa com titulo_aberto;
+## os botões chamam novo_jogo, jogos_salvos e carregar.
+var titulo_proprio := false
+
+
+## Começa uma partida nova, do começo do jogo (o "Novo jogo" do título).
+func novo_jogo() -> void:
+	if principal:
+		await principal._comecar()
+
+
+## Os jogos salvos: [{slot, quando, mapa_nome, …}], do mais antigo ao mais novo espaço ([] se não houver).
+func jogos_salvos() -> Array:
+	return await principal.saves.listar() if principal else []
+
+
+## Carrega o jogo salvo do espaço ("1" a "3"); false se não deu.
+func carregar(espaco: String) -> bool:
+	return await principal.carregar_jogo(espaco) if principal else false
+
+
+## Os bytes de um arquivo do pacote do jogo (o "file", "video" ou "image" de uma ficha asset); vazio se não houver.
+## Para tocar um vídeo, grave os bytes em user:// e abra de lá (o pacote pode ser um zip).
+func arquivo(caminho: String) -> PackedByteArray:
+	return await principal._ler(caminho) if principal else PackedByteArray()
+
+
+## Volta para o título do jogo.
+func titulo() -> void:
+	if principal:
+		principal._titulo()
 
 
 ## O mapa aberto agora ("" no título ou numa conversa fora do mapa).
