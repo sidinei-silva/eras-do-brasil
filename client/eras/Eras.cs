@@ -1,5 +1,6 @@
 #nullable enable
 using System.Linq;
+using Eras.Client.Hud;
 using Godot;
 
 namespace Eras.Client;
@@ -10,34 +11,84 @@ namespace Eras.Client;
 /// fabricação, HUD) são daqui e chamam o <c>core</c>. O título é próprio (Jogo.titulo_proprio): na primeira vez toca a
 /// abertura, depois o menu.
 /// Para os testes: --eras-shot=arquivo.png e --eras-shot-after=segundos tiram uma foto e fecham;
-/// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu.
+/// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu;
+/// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário assim que o mapa abre;
+/// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo).
 /// </summary>
 public partial class Eras : Node
 {
     public Node Jogo { get; private set; } = null!;
 
     private CanvasLayer _ui = null!;
+    private CanvasLayer _hudLayer = null!;
     private OpeningConfig _cfg = null!;
+    private HudConfig _hudCfg = null!;
+    private UiKit _kit = null!;
+    private HudView? _hud;
+    private InventoryWindow? _inventory;
     private bool _openingDone;
+
+    /// <summary>Escreve no registro do HUD (combate, fabricação). Sem HUD, não faz nada.</summary>
+    public void Log(string text) => _hud?.Log.Add(text);
 
     public override void _Ready()
     {
         Jogo = GetNode("/root/Jogo");
         Jogo.Set("titulo_proprio", true);
+        Jogo.Set("hud_proprio", true);
         _cfg = OpeningConfig.Load();
+        _hudCfg = HudConfig.Load();
+        _kit = new UiKit(Jogo);
         _ui = new CanvasLayer { Layer = 50 };
         AddChild(_ui);
+        // o HUD fica na camada das telas do player (1), antes delas na árvore: o diálogo e o menu cobrem o HUD
+        _hudLayer = new CanvasLayer { Layer = 1 };
+        AddChild(_hudLayer);
         Options.Load();
         Jogo.Connect("pronto", Callable.From(() => GD.Print("ERAS C# pronto")));
         Jogo.Connect("titulo_aberto", Callable.From(OnTitle));
+        Jogo.Connect("mapa_aberto", Callable.From((string _) => ShowHud()));
+        Jogo.Connect("aviso_novo", Callable.From((string texto) => Log(texto)));
         _openingDone = Arg("eras-skip-opening") != null;
         if (Arg("eras-shot") is { } shot)
             GetTree().CreateTimer(double.Parse(Arg("eras-shot-after") ?? "3", System.Globalization.CultureInfo.InvariantCulture))
                 .Timeout += () => TakeShot(shot);
     }
 
+    private void ShowHud()
+    {
+        if (_hud != null)
+            return;
+        _hud = new HudView(Jogo, _hudCfg, _kit);
+        _hudLayer.AddChild(_hud);
+    }
+
+    private void HideHud()
+    {
+        _hud?.QueueFree();
+        _hud = null;
+        _inventory?.QueueFree();
+        _inventory = null;
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (_hud == null || _inventory != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I })
+            return;
+        GetViewport().SetInputAsHandled();
+        OpenInventory();
+    }
+
+    public void OpenInventory()
+    {
+        _inventory = new InventoryWindow(Jogo, _hudCfg, _kit);
+        _inventory.TreeExited += () => _inventory = null;
+        _ui.AddChild(_inventory);
+    }
+
     private void OnTitle()
     {
+        HideHud();
         if (!_openingDone)
         {
             _openingDone = true;
@@ -54,7 +105,25 @@ public partial class Eras : Node
         ShowMenu();
     }
 
-    private void ShowMenu() => _ui.AddChild(new TitleMenu(Jogo, _cfg, Background()));
+    private void ShowMenu()
+    {
+        if (Arg("eras-new") != null)
+        {
+            Jogo.Connect("mapa_aberto", Callable.From((string _) =>
+            {
+                if (Arg("eras-log") is { } t)
+                    foreach (var line in t.Split('|'))
+                        Log(line);
+                if (int.TryParse(Arg("eras-enter") ?? "", out var presses))
+                    PressEnter(presses);
+                if (Arg("eras-inventory") != null && _inventory == null)
+                    OpenInventory();
+            }), (uint)ConnectFlags.OneShot | (uint)ConnectFlags.Deferred);
+            Jogo.Call("novo_jogo");
+            return;
+        }
+        _ui.AddChild(new TitleMenu(Jogo, _cfg, Background()));
+    }
 
     /// <summary>O vídeo da abertura gravado em user:// (o pacote pode ser um zip); "" se a ficha não tiver vídeo.</summary>
     private string VideoFile()
@@ -87,6 +156,17 @@ public partial class Eras : Node
     {
         var f = Jogo.Call("ficha", reference).AsGodotDictionary();
         return f.TryGetValue(key, out var v) ? v.AsString() : "";
+    }
+
+    /// <summary>Teste: aperta Enter n vezes, uma a cada 0,4 s (passa o diálogo).</summary>
+    private async void PressEnter(int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            await ToSignal(GetTree().CreateTimer(0.4), SceneTreeTimer.SignalName.Timeout);
+            foreach (var down in new[] { true, false })
+                Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = down });
+        }
     }
 
     private void TakeShot(string file)

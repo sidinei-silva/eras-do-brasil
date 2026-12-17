@@ -54,4 +54,15 @@ public static class ErasTheme
         child.OffsetLeft = child.OffsetTop = child.OffsetRight = child.OffsetBottom = 0;
         return child;
     }
+
+    /// <summary>O painel 9-slice do kit (ou um painel liso, se a peça não vier).</summary>
+    public static Control Panel9(Texture2D? texture, int margin)
+    {
+        if (texture == null)
+            return new Panel();
+        return new NinePatchRect
+        {
+            Texture = texture, PatchMarginLeft = margin, PatchMarginTop = margin, PatchMarginRight = margin, PatchMarginBottom = margin
+        };
+    }
 }

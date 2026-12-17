@@ -1,0 +1,20 @@
+{
+  "Life": "$vida",
+  "LifeMax": "$vida_max",
+  "Dom": "$dom",
+  "DomMax": "$dom_max",
+  "Weapon": "$arma_equipada",
+  "Items": ["galho", "pedra", "fibra", "facao_rustico", "gibao_de_couro"],
+  "ItemVarPrefix": "$item_",
+  "IconPrefix": "asset:icone_",
+  "SkillSlots": 6,
+  "LockedSlots": 3,
+  "Bar": "asset:barra_de_vida_e_dom",
+  "Panel": "asset:painel",
+  "PanelMargin": 8,
+  "SkillSlot": "asset:espaco_de_habilidade",
+  "ItemSlot": "asset:espaco_de_item",
+  "QuestMark": "asset:marcador_do_rastreador",
+  "LogLines": 5,
+  "LogSeconds": 6
+}
