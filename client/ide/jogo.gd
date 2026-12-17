@@ -51,6 +51,11 @@ func arquivo(caminho: String) -> PackedByteArray:
 	return await principal._ler(caminho) if principal else PackedByteArray()
 
 
+## O jogador está no mapa e pode agir (sem evento, conversa, menu, loja ou batalha): hora de abrir uma tela sua.
+func livre() -> bool:
+	return principal.livre() if principal else false
+
+
 ## As missões em andamento: [{id, nome, passos: [{id, titulo, diario}]}], só os passos disponíveis agora.
 func missoes_ativas() -> Array:
 	return principal.missoes.ativas() if principal and principal.missoes else []

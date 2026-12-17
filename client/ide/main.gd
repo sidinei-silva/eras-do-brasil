@@ -920,6 +920,13 @@ func _apertada(acao: String) -> bool:
 	return Input.is_action_pressed(acao)
 
 
+# o jogador está no mapa e pode agir: sem evento ou conversa rodando, sem menu, loja ou batalha (para o código do jogo
+# saber se pode abrir uma tela dele)
+func livre() -> bool:
+	return aberto != "" and jogador != null and is_instance_valid(jogador) and not ocupado and _menu == null \
+		and _sistema == null and not _carregando and not _especial
+
+
 func _physics_process(delta: float) -> void:
 	if jogador == null or not is_instance_valid(jogador) or _menu != null or _especial:
 		return
