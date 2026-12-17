@@ -837,3 +837,37 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   - **Commits.**
     - Eras: `882f23f`, `d913a47`, `4bfaabf`.
     - Conteúdo: `3fac23d`.
+- 17/12/2026 — **E6 feita.** Abertura, menu, HUD e as telas do Eras, em C# no client, ligadas ao jogo da IDE pela
+  ponte `Jogo`.
+  - **Abertura:** toca o vídeo do cordel (`.ogv` do pacote) e corta antes do "EM BREVE" (147,5 s, em
+    `data/opening.json`). Depois vem o preto com "E então você acordou." e então o menu. Enter, Esc, espaço e clique
+    pulam.
+  - **Menu próprio:**
+    - quadro parado da lamparina (asset novo, tirado do vídeo pela IDE) e faixa escura em degradê;
+    - botões Novo jogo, Continuar (só com jogo salvo), Carregar, Opções (volume e tela cheia, em `user://opcoes.cfg`)
+      e Sair.
+  - **HUD:**
+    - vida e Dom no canto superior esquerdo; o Dom aparece vazio porque ainda não há `$dom`, que é da fatia 2;
+    - o passo da missão no canto superior direito;
+    - 6 espaços embaixo, 3 trancados, com o facão no 1º quando está na mão;
+    - o registro (log) embaixo à esquerda, que também recebe os avisos do jogo;
+    - inventário na tecla I.
+  - **Telas de fabricação e combate:** abrem pelos eventos `bancada` e `arena` do mapa, configurados em
+    `data/stations.json`.
+    - Fabricação: chama `Crafting` do core, grava as variáveis e põe o facão na mão.
+    - Combate em grade: modal por cima do mapa escurecido, com a faixa da vez, a intenção do inimigo e as ações. Chama
+      `CombatRules`; na vitória marca `$teiu_limpo` e grava a vida. Em teste automático, 3 de 3 lutas venceram em 5
+      rodadas.
+  - **Problemas da IDE (todos corrigidos):**
+    - 014: o título não se personalizava; veio o título próprio pela ponte.
+    - 015: o código do jogo não via o passo da missão; veio `missoes_ativas()`.
+    - 016: as telas do player cobriam o jogo em 640×360. Agora encolhem com a tela, e vieram `hud_proprio`,
+      `aviso_novo` e `livre()`.
+    - A ponte também ganhou `arquivo(caminho)`, para ler mídia do pacote.
+  - **Arte das telas:** painel e diretor devolveram na 1ª passada (6 correções) e aprovaram na 2ª.
+  - **Pendente: fonte pixel.** A fonte ainda é a padrão do Godot, lisa ao lado do pixel art. Usar uma fonte pixel
+    exige baixar uma de terceiros, e isso precisa do OK do Sidinei.
+  - **Commits.**
+    - IDE: `dd882c0`, `2f4a19f`, `dbef032`, `faec5cf`, `c7ed975`.
+    - Eras: `32c3d4d`, `7ce078a`, `c8357a6`, `c08892f`, `06739e4`, `1a99cc2`, `063407c`.
+    - Conteúdo: `1122f2e`, `45dd165`.
