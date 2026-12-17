@@ -37,8 +37,16 @@ public partial class TitleMenu : Control
                 Texture = _background, ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered, Modulate = new Color(0.62f, 0.6f, 0.6f)
             });
-        // a faixa escura da direita, onde ficam o nome e os botões
-        ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.55f) }, left: 0.6f);
+        // a faixa escura da direita, que começa em degradê (o quadro some aos poucos)
+        var fade = new Gradient();
+        fade.SetColor(0, new Color(ErasTheme.Ink, 0f));
+        fade.SetColor(1, new Color(ErasTheme.Ink, 0.8f));
+        fade.SetOffset(1, 0.35f);
+        ErasTheme.Place(this, new TextureRect
+        {
+            Texture = new GradientTexture2D { Gradient = fade, Width = 64, Height = 4 },
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.Scale
+        }, left: 0.48f);
         _main = Column();
         var title = new Label { Text = _cfg.Title, HorizontalAlignment = HorizontalAlignment.Center };
         title.AddThemeFontSizeOverride("font_size", 22);

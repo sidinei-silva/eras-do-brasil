@@ -9,11 +9,11 @@ public partial class GameLog : VBoxContainer
     private readonly int _max;
     private readonly double _seconds;
 
-    public GameLog(int maxLines, double seconds)
+    public GameLog(int maxLines, double seconds, bool fromTop = false)
     {
         _max = maxLines;
         _seconds = seconds;
-        Alignment = AlignmentMode.End;
+        Alignment = fromTop ? AlignmentMode.Begin : AlignmentMode.End;
         MouseFilter = MouseFilterEnum.Ignore;
         AddThemeConstantOverride("separation", 0);
     }

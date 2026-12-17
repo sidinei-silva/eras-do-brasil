@@ -26,7 +26,8 @@ public partial class InventoryWindow : Control
         Theme = ErasTheme.Build();
         ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.5f) });
         const int cols = 5, slot = 28, gap = 4;
-        int w = cols * slot + (cols - 1) * gap + 24, h = 96;
+        int rows = (_cfg.Items.Length + cols - 1) / cols;
+        int w = cols * slot + (cols - 1) * gap + 24, h = 24 + rows * (slot + gap) + 30;
         var panel = ErasTheme.Panel9(_kit.Frame(_cfg.Panel), _cfg.PanelMargin);
         panel.Position = new Vector2((640 - w) / 2, (360 - h) / 2);
         panel.Size = new Vector2(w, h);
@@ -44,11 +45,18 @@ public partial class InventoryWindow : Control
             var pos = new Vector2(12 + (i % cols) * (slot + gap), 24 + (i / cols) * (slot + gap));
             var cell = new TextureRect { Texture = _kit.Frame(_cfg.ItemSlot), Position = pos, FocusMode = FocusModeEnum.All };
             panel.AddChild(cell);
-            var icon = new TextureRect { Texture = _kit.Frame(_cfg.IconPrefix + id), Position = new Vector2(2, 2), MouseFilter = MouseFilterEnum.Ignore };
-            if (count <= 0)
-                icon.Modulate = new Color(1, 1, 1, 0.25f);
-            cell.AddChild(icon);
-            if (count > 1)
+            var mark = new Panel { Size = new Vector2(slot, slot), Visible = false, MouseFilter = MouseFilterEnum.Ignore };
+            mark.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+            {
+                DrawCenter = false, BorderColor = ErasTheme.Gold, BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1
+            });
+            cell.FocusEntered += () => mark.Visible = true;
+            cell.FocusExited += () => mark.Visible = false;
+            cell.MouseEntered += cell.GrabFocus;
+            if (count > 0)   // espaço sem o item fica vazio
+                cell.AddChild(new TextureRect { Texture = _kit.Frame(_cfg.IconPrefix + id), Position = new Vector2(2, 2), MouseFilter = MouseFilterEnum.Ignore });
+            cell.AddChild(mark);
+            if (count > 0)
             {
                 var n = new Label { Text = count.ToString(), Position = new Vector2(14, 14), Size = new Vector2(12, 12), HorizontalAlignment = HorizontalAlignment.Right };
                 n.AddThemeFontSizeOverride("font_size", 8);
@@ -57,8 +65,7 @@ public partial class InventoryWindow : Control
                 cell.AddChild(n);
             }
             var itemName = ItemName(id);
-            var label = count > 0 ? $"{itemName} ×{count}" : $"{itemName} (nenhum)";
-            cell.MouseEntered += () => name.Text = label;
+            var label = count > 0 ? $"{itemName} · {count}" : "";
             cell.FocusEntered += () => name.Text = label;
             if (i == 0)
                 cell.CallDeferred(Control.MethodName.GrabFocus);

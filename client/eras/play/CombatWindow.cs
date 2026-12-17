@@ -53,7 +53,7 @@ public partial class CombatWindow : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ErasTheme.Build();
-        ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.55f), MouseFilter = MouseFilterEnum.Stop });
+        ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.72f), MouseFilter = MouseFilterEnum.Stop });
         _origin = new Vector2((640 - _s.Width * Cell) / 2, 76);
 
         // a faixa da vez
@@ -64,7 +64,7 @@ public partial class CombatWindow : Control
         _turn = Small(new Vector2(10, 5), 380, ErasTheme.Gold);
         _hpPlayer = Small(new Vector2(10, 17), 180, ErasTheme.Text);
         _hpEnemy = Small(new Vector2(200, 17), 190, ErasTheme.Text);
-        _intent = Small(new Vector2(10, 28), 380, new Color("#d3664f"));
+        _intent = Small(new Vector2(10, 28), 380, ErasTheme.Warn);
         strip.AddChild(_turn);
         strip.AddChild(_hpPlayer);
         strip.AddChild(_hpEnemy);
@@ -96,8 +96,12 @@ public partial class CombatWindow : Control
         _done = Act(bar, "Continuar", Finish);
         _done.Visible = false;
 
-        _log = new GameLog(4, 30) { Position = new Vector2(120, 76 + _s.Height * Cell + 32), Size = new Vector2(400, 48) };
-        AddChild(_log);
+        var logPanel = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
+        logPanel.Position = new Vector2(120, 76 + _s.Height * Cell + 32);
+        logPanel.Size = new Vector2(400, 58);
+        AddChild(logPanel);
+        _log = new GameLog(4, 30, fromTop: true) { Position = new Vector2(8, 4), Size = new Vector2(384, 50) };
+        logPanel.AddChild(_log);
         _log.Add($"{_s.Enemy.Stats.Name} na sua frente. {_s.Enemy.Stats.Name} {CombatRules.IntentText(_s.EnemyIntent)}.");
         Freeze(true);
         Refresh();
@@ -186,7 +190,7 @@ public partial class CombatWindow : Control
             int d = _s.Player.Pos.DistanceTo(p);
             bool reach = _moving && d > 0 && d <= _s.Player.Stats.Move && p != _s.Enemy.Pos;
             bool inRange = _s.Enemy.Pos == p && _s.Player.Pos.DistanceTo(p) <= _s.Player.Stats.Range;
-            c.Color = reach ? new Color(ErasTheme.Gold, 0.28f) : inRange ? new Color("#d3664f", 0.3f) : new Color(ErasTheme.Text, 0.07f);
+            c.Color = reach ? new Color(ErasTheme.Gold, 0.28f) : inRange ? new Color(ErasTheme.Warn, 0.3f) : new Color(ErasTheme.Text, 0.07f);
         }
         _player.Position = SpritePos(_s.Player.Pos, _player);
         _enemy.Position = SpritePos(_s.Enemy.Pos, _enemy);

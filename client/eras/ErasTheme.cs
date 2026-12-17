@@ -15,6 +15,7 @@ public static class ErasTheme
     public static readonly Color Text = new("#e0d5b5");
     public static readonly Color Dim = new("#92735f");
     public static readonly Color Gold = new("#ffd58a");
+    public static readonly Color Warn = new("#c4876a");   // falta material, intenção do inimigo
 
     public static Theme Build()
     {
@@ -33,7 +34,7 @@ public static class ErasTheme
         t.SetColor("font_hover_color", "Button", Gold);
         t.SetColor("font_focus_color", "Button", Gold);
         t.SetColor("font_pressed_color", "Button", Gold);
-        t.SetColor("font_disabled_color", "Button", Dim);
+        t.SetColor("font_disabled_color", "Button", new Color("#a38468"));   // apagado, mas legível
         t.SetColor("font_color", "Label", Text);
         t.SetColor("font_color", "CheckBox", Text);
         t.SetStylebox("panel", "PanelContainer", Box(new Color(Panel, 0.92f), Border));

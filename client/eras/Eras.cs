@@ -13,7 +13,7 @@ namespace Eras.Client;
 /// abertura, depois o menu.
 /// Para os testes: --eras-shot=arquivo.png e --eras-shot-after=segundos tiram uma foto e fecham;
 /// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu;
-/// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário assim que o mapa abre;
+/// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
 /// --eras-event=chave abre a tela do evento (bancada, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
 /// --eras-auto fabrica ou joga a luta sozinho (teste).
@@ -83,7 +83,8 @@ public partial class Eras : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_hud == null || _inventory != null || _modal != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I })
+        if (_hud == null || _inventory != null || _modal != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }
+            || !Jogo.Call("livre").AsBool())
             return;
         GetViewport().SetInputAsHandled();
         OpenInventory();
@@ -93,6 +94,7 @@ public partial class Eras : Node
     {
         _inventory = new InventoryWindow(Jogo, _hudCfg, _kit);
         _inventory.TreeExited += () => _inventory = null;
+        HudBehind(_inventory);
         _ui.AddChild(_inventory);
     }
 
@@ -113,7 +115,21 @@ public partial class Eras : Node
     {
         _modal = w;
         w.TreeExited += () => _modal = null;
+        HudBehind(w);
         _ui.AddChild(w);
+    }
+
+    /// <summary>Um painel por vez: o HUD some enquanto a janela está aberta.</summary>
+    private void HudBehind(Control window)
+    {
+        if (_hud == null)
+            return;
+        _hud.Visible = false;
+        window.TreeExited += () =>
+        {
+            if (_hud != null && IsInstanceValid(_hud))
+                _hud.Visible = true;
+        };
     }
 
     private void OnTitle()
@@ -149,10 +165,8 @@ public partial class Eras : Node
                 if (Arg("eras-log") is { } t)
                     foreach (var line in t.Split('|'))
                         Log(line);
-                if (int.TryParse(Arg("eras-enter") ?? "", out var presses) || Arg("eras-event") != null)
+                if (int.TryParse(Arg("eras-enter") ?? "", out var presses) || Arg("eras-event") != null || Arg("eras-inventory") != null)
                     PressEnter(presses, Arg("eras-event"));
-                if (Arg("eras-inventory") != null && _inventory == null)
-                    OpenInventory();
             }), (uint)ConnectFlags.OneShot | (uint)ConnectFlags.Deferred);
             Jogo.Call("novo_jogo");
             return;
@@ -205,6 +219,8 @@ public partial class Eras : Node
         await ToSignal(GetTree().CreateTimer(0.5), SceneTreeTimer.SignalName.Timeout);
         if (thenEvent != null)
             OnEvent(thenEvent);
+        if (Arg("eras-inventory") != null && _inventory == null)
+            OpenInventory();
         if (Arg("eras-auto") == null)
             return;
         if (_modal is CraftingWindow cw)

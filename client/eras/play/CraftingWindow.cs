@@ -109,7 +109,7 @@ public partial class CraftingWindow : Control
             row.AddChild(name);
             var count = new Label { Text = $"{have}/{ing.Amount}" };
             count.AddThemeFontSizeOverride("font_size", 9);
-            count.AddThemeColorOverride("font_color", ok ? ErasTheme.Text : new Color("#d3664f"));
+            count.AddThemeColorOverride("font_color", ok ? ErasTheme.Text : ErasTheme.Warn);
             row.AddChild(count);
             _rows.AddChild(row);
         }
