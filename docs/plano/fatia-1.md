@@ -798,3 +798,42 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     - Conteúdo: `276828c`, `1e1bfd3`.
     - IDE: `2cc00a6`.
     - Eras: `4868862`.
+- 16–17/12/2026 — **A arte passou a ser feita por peças e revisada por um painel.**
+  - **Como a arte é feita agora.** Primeiro o layout e o inventário de peças. Cada peça é gerada pelo Gemini na IDE e
+    tratada (decalque, paleta B3, contorno por classe); nunca vai crua para o jogo. As peças são montadas no mapa, e a
+    luz e a sombra são do motor. A pintura inteira só vale para fundo.
+  - **Refeitos:** o tocado (rosto pintado à mão), o teiú (andar com o corpo ondulando), o marco do tutorial (fagulhas
+    e luz que respira), o chão sem xadrez com manchas de cascalho e capim, a porteira de raiz e a cerca de raiz que liga
+    a porteira ao mato.
+  - **O painel de avaliação** é uma opção nova da IDE, ligada no Eras. Um avaliador Claude e um Gemini avaliam junto
+    com o diretor de arte, e o diretor dá o veredito. O cenário, os personagens e a cerca foram aprovados, cada um na
+    3ª volta.
+  - **Regra de sombra:** para cima e à direita, atrás da peça (`shadow_dir: back`). O Sidinei quer sombra dinâmica
+    com a luz do jogo depois.
+  - **Na IDE:** o painel; a luz com pulse, flat e offset; as operações recolor e blob com grain e rim; quem anda
+    projeta a própria silhueta; e o **011 corrigido**: objeto com `when` falso some, deixa de colidir e perde a
+    sombra. A porteira abre com o facão, testado andando no jogo.
+  - **Gasto:** cerca de US$ 4 em avaliações e US$ 0,7 em geração.
+  - **Commits.**
+    - IDE: `563d51d`, `bbc8688`, `ff1fbcd`.
+    - Conteúdo: `a90d284`, `ef77ae0`, `b1ae6c1`, `3ada5c1`, `8a00e82`.
+- 17/12/2026 — **E5 feita.**
+  - **O que entrou no `core`** (C# puro):
+    - inventário e fabricação, com a receita lida do `fichas.json` exportado e sem d20 na arma básica (D4);
+    - equipamento: a arma dá Força Bruta ao acerto e ao dano;
+    - combate em grade por turno de lado: andar, golpear (2º golpe com −5, crítico dobra os dados), defender (+2) e
+      passar;
+    - o teiú mostra a intenção (morder, se enroscar ou chegar perto) e a cumpre;
+    - cada passo devolve as linhas do log ("d20: 12 + 1 = 13 contra Defesa 10: acerto").
+  - **Constantes** em `data/rules.json`.
+  - **Testes:** 65 verdes, incluindo o balanceamento (`Simulation.RunFights`, 1000 lutas).
+  - **Balanceamento.** Com os números antigos o teiú não ameaçava: 99% de vitória em qualquer jogada. Ficou com HP 12,
+    +5 e 1d6 (ficha no conteúdo): quem defende ganha 93% e quem só bate 92%.
+    - Com +5 contra Defesa 10, o crítico sai no 15 natural, e isso pesa.
+    - Defender ajuda pouco (+2), porque é a regra validada do repo Go. A luta "ganha por quem defende" pediria mudar
+      a regra. Fica anotado, sem mudar.
+  - **Achado no repo:** o `.gitignore` tinha `core.*`, que escondia os arquivos novos de `core.tests`. Trocado por
+    `core.[0-9]*`.
+  - **Commits.**
+    - Eras: `882f23f`, `d913a47`, `4bfaabf`.
+    - Conteúdo: `3fac23d`.
