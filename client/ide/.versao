@@ -2,12 +2,12 @@
   "arquivos": {
     "batalha.gd": "fbbc7d8223547c15",
     "dialogo.gd": "571265603559d4ba",
-    "jogo.gd": "9a6395f0decd4686",
+    "jogo.gd": "f52f8232b7a0b1dc",
     "loja.gd": "743b08f2c9a85172",
-    "main.gd": "bbe4f0439c833229",
+    "main.gd": "45debf8646af0211",
     "main.tscn": "0ad340a9a3ddb9d9",
     "menu.gd": "ed7317691140433c",
-    "missoes.gd": "0a7527f008ef9c39",
+    "missoes.gd": "763d9a72558a7a4a",
     "saves.gd": "b35fdfd57b682934",
     "toque.gd": "7d14bbe4dbe66478",
     "yarn.gd": "85dfe77be24698ba"

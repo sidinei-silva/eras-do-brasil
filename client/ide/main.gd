@@ -89,6 +89,7 @@ var _ultimo_relato := ""
 var aberto := ""
 var estado := {}
 var ui: CanvasLayer
+var ui_raiz: Control   # 016: as telas do player moram aqui, escaladas para a altura da tela do jogo (feitas para 540)
 var tela: Control
 var mundo: Node2D
 var cam: Camera2D
@@ -125,6 +126,25 @@ var vencidos := {}        # M9: "mapa/objeto" → true: o objeto que começou um
 var batalhas := []        # M9: as batalhas desta partida, {"id", "resultado"}
 
 
+# 016: as telas do player foram feitas para 540 de altura; numa tela de jogo menor (pixel art em 640x360) elas
+# encolhem junto, para não cobrir o jogo. Um Control do tamanho da tela dividido pelo fator, com escala do fator.
+const ALTURA_UI := 540.0
+
+
+func _raiz_escalada(camada: CanvasLayer) -> Control:
+	var r := Control.new()
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camada.add_child(r)
+	var ajustar := func():
+		var vp := get_viewport().get_visible_rect().size
+		var f := minf(1.0, vp.y / ALTURA_UI) if vp.y > 0 else 1.0
+		r.scale = Vector2(f, f)
+		r.size = vp / f
+	ajustar.call()
+	get_viewport().size_changed.connect(ajustar)
+	return r
+
+
 func _ready() -> void:
 	_ponte = get_node_or_null("/root/Jogo")
 	if _ponte:
@@ -135,6 +155,7 @@ func _ready() -> void:
 	_acoes()
 	ui = CanvasLayer.new()
 	add_child(ui)
+	ui_raiz = _raiz_escalada(ui)
 	if Toque.ativo():
 		toque = Toque.new()
 		add_child(toque)
@@ -147,7 +168,7 @@ func _ready() -> void:
 	var camada_avisos := CanvasLayer.new()
 	camada_avisos.layer = 5
 	add_child(camada_avisos)
-	camada_avisos.add_child(_caixa_avisos)
+	_raiz_escalada(camada_avisos).add_child(_caixa_avisos)
 	cam = Camera2D.new()
 	add_child(cam)
 	if web:
@@ -1089,7 +1110,7 @@ func _titulo() -> void:
 		return
 	tela = Control.new()
 	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ui.add_child(tela)
+	ui_raiz.add_child(tela)
 	var caixa := VBoxContainer.new()
 	caixa.set_anchors_preset(Control.PRESET_CENTER)
 	caixa.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1353,11 +1374,12 @@ func _abrir(id: String) -> void:
 	tela = Control.new()
 	tela.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tela.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(tela)
+	ui_raiz.add_child(tela)
 	var dica := Label.new()
 	dica.text = m["nome"] + _dica_teclas(DICA_PLAT if jog_modo == "platform" and jogador else DICA_TOPO if jogador else DICA)
 	dica.position = Vector2(12, 8)
 	dica.modulate = Color(1, 1, 1, 0.8)
+	dica.visible = not (_ponte and _ponte.get("hud_proprio") == true)  # o jogo desenha o próprio HUD
 	tela.add_child(dica)
 	estado = {"tela": "mapa", "mapa": id, "camadas": camadas, "tiles": tiles, "tamanho": [limites.size.x, limites.size.y], "objetos": objetos}
 	if jogador:
@@ -1391,7 +1413,7 @@ func _conversar(no: String) -> void:
 	d.auto = auto
 	d.escolhas = escolhas_arg.duplicate()
 	tela = d
-	ui.add_child(d)
+	ui_raiz.add_child(d)
 	var dica := Label.new()
 	dica.text = str(jogo.get("name", "")) + ("   ·   Toque: seguir" if Toque.ativo() else "   ·   Enter: seguir  ·  1–9: escolher  ·  Esc: sair")
 	dica.position = Vector2(12, 8)
@@ -1616,7 +1638,7 @@ func abrir_loja(ref: String) -> void:
 	l.id = "shop:" + str(fi.get("id", ""))
 	l.ficha = fi
 	_sistema = l
-	ui.add_child(l)
+	ui_raiz.add_child(l)
 	_sinal("loja", [l.id])
 	await l.fechou
 	_sistema = null
@@ -1638,7 +1660,7 @@ func batalhar(ref: String, de := "") -> String:
 	b.id = "battle:" + str(fi.get("id", ""))
 	b.ficha = fi
 	_sistema = b
-	ui.add_child(b)
+	ui_raiz.add_child(b)
 	_sinal("batalha", [b.id])
 	var r: String = await b.acabou
 	_sistema = null
@@ -1717,7 +1739,7 @@ func _dialogo_no_mapa(caminho: String, no: String) -> void:
 	d.principal = self
 	d.auto = auto or entrada.size() > 1  # --entrada: anda sozinha se ainda há teclas depois (senão espera, para a foto)
 	d.escolhas = escolhas_arg.duplicate()
-	ui.add_child(d)
+	ui_raiz.add_child(d)
 	d.iniciar(str(inicio))
 	await d.terminou
 	d.queue_free()
@@ -1753,10 +1775,10 @@ func _mensagem(texto: String) -> void:
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_size_override("font_size", 20)
 	caixa.add_child(l)
-	ui.add_child(caixa)
+	ui_raiz.add_child(caixa)
 	await get_tree().process_frame  # o tamanho da caixa
 	estado["mensagem"] = texto
-	estado["mensagem_na_tela"] = get_viewport_rect().encloses(caixa.get_global_rect())  # o teste confere que dá para ler
+	estado["mensagem_na_tela"] = get_viewport_rect().encloses(caixa.get_global_transform() * Rect2(Vector2.ZERO, caixa.size))  # o teste confere que dá para ler
 	_relatar()
 	if auto or entrada.size() > 1:
 		await get_tree().create_timer(0.3).timeout
@@ -1801,6 +1823,9 @@ func _avisar(texto: String) -> void:
 
 
 func aviso_curto(texto: String) -> void:
+	if _ponte and _ponte.get("hud_proprio") == true:  # o jogo mostra os avisos no HUD dele
+		_sinal("aviso_novo", [texto])
+		return
 	var l := Label.new()
 	l.text = texto
 	l.add_theme_font_size_override("font_size", 18)
@@ -1926,7 +1951,7 @@ func _abrir_menu(qual: String, so_lista := false) -> void:
 		_inter_antes = true  # o Enter que fechou o menu não fala com ninguém
 		estado.erase("menu")
 		_relatar())
-	ui.add_child(_menu)
+	ui_raiz.add_child(_menu)
 
 
 func relatar_menu(qual: String) -> void:

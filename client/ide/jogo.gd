@@ -17,11 +17,16 @@ signal conversa_acabou(no: String)
 signal jogo_carregado(espaco: String)
 ## O título do jogo abriu (só com titulo_proprio = true: aí é o seu código que desenha o título).
 signal titulo_aberto()
+## Um aviso curto (missão, passo, item...). Só com hud_proprio = true: aí é o seu código que mostra o texto.
+signal aviso_novo(texto: String)
 
 var principal = null  # o jogo da IDE (ide/main.gd); null até ele abrir
 ## true: o seu código desenha o título do jogo (ponha no _ready). O jogo não mostra o dele e avisa com titulo_aberto;
 ## os botões chamam novo_jogo, jogos_salvos e carregar.
 var titulo_proprio := false
+## true: o jogo desenha o próprio HUD; o player não mostra a dica do topo (nome do mapa e teclas) e manda os avisos
+## curtos para aviso_novo em vez de escrever na tela.
+var hud_proprio := false
 
 
 ## Começa uma partida nova, do começo do jogo (o "Novo jogo" do título).
@@ -44,6 +49,11 @@ func carregar(espaco: String) -> bool:
 ## Para tocar um vídeo, grave os bytes em user:// e abra de lá (o pacote pode ser um zip).
 func arquivo(caminho: String) -> PackedByteArray:
 	return await principal._ler(caminho) if principal else PackedByteArray()
+
+
+## As missões em andamento: [{id, nome, passos: [{id, titulo, diario}]}], só os passos disponíveis agora.
+func missoes_ativas() -> Array:
+	return principal.missoes.ativas() if principal and principal.missoes else []
 
 
 ## Volta para o título do jogo.

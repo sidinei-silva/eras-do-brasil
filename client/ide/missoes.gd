@@ -154,6 +154,22 @@ func _tem_proximo(q: Dictionary, x: Dictionary) -> bool:
 	return false
 
 
+# para o código do jogo (um rastreador de missão): as missões em andamento, cada uma com os passos disponíveis agora
+func ativas() -> Array:
+	var out := []
+	for id in lista:
+		var st = estado.get(id)
+		if not st is Dictionary or not st["iniciada"] or st["falhou"] != "" or st["concluida"]:
+			continue
+		var q: Dictionary = lista[id]
+		var passos := []
+		for x in _passos(q):
+			if _ligado(q, x):
+				passos.append({"id": str(x.get("id", "")), "titulo": str(x.get("title", x.get("id", ""))), "diario": str(x.get("journal", ""))})
+		out.append({"id": str(id), "nome": _nome(q), "passos": passos})
+	return out
+
+
 # para o estado do jogo (testes e IDE): só as missões que começaram
 func relato() -> Dictionary:
 	var out := {}
