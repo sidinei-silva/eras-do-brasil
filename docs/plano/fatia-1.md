@@ -876,3 +876,21 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     - IDE: `dd882c0`, `2f4a19f`, `dbef032`, `faec5cf`, `c7ed975`.
     - Eras: `32c3d4d`, `7ce078a`, `c8357a6`, `c08892f`, `06739e4`, `1a99cc2`, `063407c`.
     - Conteúdo: `1122f2e`, `45dd165`.
+- 23/12/2026 — **E6 refeita: a luta em janela própria, sem cara de survivor.**
+  - **Por que mudou.** O Sidinei recusou a estrutura: ferramenta na barra, mesa de construção e luta por cima do mapa.
+    A referência dele (Norroth) estava registrada desde 28/09 e não foi lida antes de fazer as telas.
+  - **Mecânicas documentadas** no conteúdo, com data e fonte: a entrada é `system:mecanicas`.
+  - **Grade:** o Sidinei entregou a decisão ao time de design da IDE, que tirou a grade (US$ 0,91,
+    `decision:grade_no_combate`). Cada lutador fica na Frente ou Atrás.
+  - **No `core`:** posição, custo de troca pelo peso, golpe de perto e de longe, e o risco pela vida atual. 69 testes.
+    Teiú com os mesmos números: quem defende ganha 96%, quem só bate 95%.
+  - **No client:** HUD sem barra, com a mochila; aviso com o risco (Lutar ou Voltar); janela da luta com cenário do
+    lugar, ações, barra 3+3, intenção, Defesa atual e resultado.
+  - **Painel:** aprovou as quatro telas, a luta na 2ª volta e o fim e o mapa na 3ª (US$ 1,23).
+  - **Falta:**
+    - a bancada ainda está no mapa: espera `decision:open_onde_fabricar`;
+    - arte de luta do tocado: parado de lado (hoje parece andar), facão na mão e golpe;
+    - luta em grupo: cobertura, flanco e área;
+    - observar no teste: com 3 ações e no máximo 2 golpes, bater duas vezes e defender é quase sempre o melhor turno.
+  - **Ambiente:** o sistema trocou o Godot para 4.8 e o .NET para 11 (problema 017 da IDE). Testado fora do Jogar da
+    IDE, numa cópia, com o Godot 4.8.
