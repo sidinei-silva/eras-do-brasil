@@ -594,7 +594,7 @@ Junte tudo, jogando **pelo Jogar da IDE**, no fluxo do tutorial:
 |---|---|
 | s1 | Novo jogo → o tocado acorda na Travessia (curto fade de preto). Anda; a câmera segue. Depois de ele andar um pouco, a Margarida fala (voz em texto). |
 | s2 | Ele **vê** os materiais (brilho ou contorno). Chega perto → a Margarida explica coletar. Ele coleta galho, pedra e fibra (Ação). O inventário mostra. O log diz "Pegou 1 galho". |
-| s3 | **A rever:** sem bancada no mapa (23/12, `decision:sem_formato_survivor`); o lugar novo está em `decision:open_onde_fabricar`. O resto vale: a tela de fabricação (C#) mostra a receita e o que falta. Fabrica (com a rolagem no log, se D4 = teste) → a arma básica no inventário → equipa (a fabricação já pergunta "Equipar?"). A Margarida explica em 1 ou 2 falas. |
+| s3 | O jogador leva o material ao **Mestre Nonato**, o artesão do acampamento (23/12, `decision:open_onde_fabricar`). A janela (C#) mostra a receita e o que falta; com o material, a arma sai sempre (D4), entra no inventário e vai para a mão vazia. A Margarida explica em 1 ou 2 falas. |
 | s4 | Ele vê o inimigo no mapa. Encosta → aparece quem é e o risco. Aceita → **abre a janela da luta** (23/12). A Margarida explica golpe e defesa (antes do 1º turno, curto). Luta por turnos com o log. O inimigo é limpo → a Margarida fecha ("…") → a missão marca s4. |
 | fim | A saída da Travessia fica visível, mas fechada ("Ainda não", gancho da fatia 2). Salvar funciona (Esc → Salvar), e Carregar volta ao mesmo ponto. |
 
@@ -655,7 +655,7 @@ Fora disso, siga. Decisões pequenas: decida, anote no Diário e siga.
 
 | # | Pergunta | Padrão |
 |---|---|---|
-| D1 | **Reaberta em 23/12:** a bancada no mapa saiu (`decision:sem_formato_survivor`); o padrão ao lado não vale mais. "Mandar fazer a primeira arma": o jogador **fabrica** na bancada (canon de 22–26/11) ou **encomenda** a um NPC ferreiro (o pedido de 15/12 diz "mandar fazer")? | **Fabrica na bancada**, guiado pela voz da Margarida. É o canon e ensina o craft, que todo jogador faz. Se o Sidinei disser encomenda, a mesma tela vira "conversa com o ferreiro + entregar o material". |
+| D1 | **Fechada em 23/12 pelo Sidinei:** a primeira arma é **encomendada a um artesão** ("pode fazer o artesão"). Sai a bancada no mapa. | `decision:open_onde_fabricar` |
 | D2 | Qual é a arma básica? | **Facão** (o sertão; o facão de Inácio aparece nos chats como arma de ancestral, então a básica é um "facão de pau e pedra", rústico, sem tier). |
 | D3 | O primeiro inimigo? | Um **bicho alterado** pequeno da Travessia (por exemplo um "teiú rachado", que vem do tutorial antigo), sem lenda. A primeira lenda fica para o ancestral (fatia 2). |
 | D4 | A fabricação tem teste de d20? | **Não na arma básica** (garantida, para ensinar sem frustrar). O teste entra no T1 de ancestral (fatia 2). O log mostra "Fabricou Facão rústico". |
@@ -894,3 +894,21 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     - observar no teste: com 3 ações e no máximo 2 golpes, bater duas vezes e defender é quase sempre o melhor turno.
   - **Ambiente:** o sistema trocou o Godot para 4.8 e o .NET para 11 (problema 017 da IDE). Testado fora do Jogar da
     IDE, numa cópia, com o Godot 4.8.
+- 23/12/2026 — **E6, segunda volta: a grade volta, o dado aparece e o artesão entra.**
+  - **Por que mudou.** O Sidinei apontou dois erros meus: a decisão da grade não considerou que o combate é um Pathfinder 2e
+    modificado, e nenhuma rolagem aparecia na tela. O documento de decisões de 03 a 21/10 que ele mandou está em
+    `sources/resumos/` do conteúdo.
+  - **Grade 9×5** (`decision:grade_no_combate`, reexame do time de design, US$ 0,87). No `core`: vários inimigos,
+    obstáculos, Passo, ataque de oportunidade, flanco, cobertura, tiro colado e o bote, que marca casas e cai depois. 83 testes.
+  - **O dado aparece** em todo golpe, do jogador e dos inimigos, e na coleta: d20, conta, grau e dados de dano. Usa o D20 que
+    já existia no client.
+  - **Coleta:** d20 contra CD 10. Rende 3 no crítico, 2 no sucesso e 1 na falha, para nunca travar.
+  - **Teiú:** a proposta do time (HP 12, bote 1d6+2) quase não premiava ler a intenção (99,5% contra 96,5%). Com HP 16 e
+    bote 2d6+2: quem lê ganha 98,5%, quem repete o turno 83,5%, quem só bate 82,9% (1000 lutas).
+  - **Grupo:** a tela e as regras aceitam vários inimigos. Há uma luta de teste de 1 contra 3 (`teste/grupo`, em
+    `data/stations.json`), fora do caminho do jogador. Só a primeira luta do tutorial é 1 contra 1.
+  - **Artesão:** Mestre Nonato no lugar da bancada. Nome, falas e aparência são rascunho da IA.
+  - **Painel:** reprovou na 1ª passada (martelo do artesão, fogueira, textos do bote) e aprovou as telas e o artesão na 2ª
+    (US$ 1,41). O contorno da fogueira foi trocado depois, pela cor que ele indicou, sem nova passada.
+  - **Ambiente:** Jogar da IDE de volta, com um Godot 4.7.2 só dela (problema 017).
+  - **Falta:** arte de luta do tocado (parado de lado, facão na mão, golpe); jogar do começo ao fim (E7).
