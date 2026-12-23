@@ -1,8 +1,12 @@
 namespace Eras.Core.Combat;
 
-/// <summary>Como o simulador joga pelo tocado: só golpeia (Reckless) ou golpeia e defende quando a intenção é morder (Careful).</summary>
+/// <summary>
+/// Como o simulador joga pelo tocado. Reckless: só chega e golpeia. Fixed: golpeia e defende sempre. Reader: lê a
+/// intenção (sai da linha do bote e do meio de dois inimigos, defende do ataque).
+/// </summary>
 public enum FightPolicy
 {
     Reckless,
-    Careful
+    Fixed,
+    Reader
 }

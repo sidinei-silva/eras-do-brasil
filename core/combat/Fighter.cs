@@ -1,10 +1,15 @@
+using System.Collections.Immutable;
+
 namespace Eras.Core.Combat;
 
 /// <summary>
-/// Quem está na luta agora: os números, a vida que resta, a posição, se está defendendo (Defesa + bônus até o próximo
-/// turno dele) e se já se enroscou (o teiú só se enrosca uma vez).
+/// Quem está na luta agora: os números, a vida que resta, a casa, se está defendendo (até o próximo turno dele), se já
+/// gastou a reação da rodada e, no inimigo, a intenção e as casas que ele marcou.
 /// </summary>
-public sealed record Fighter(FighterStats Stats, int Hp, Row Row, bool Defending = false, bool CurlUsed = false)
+public sealed record Fighter(FighterStats Stats, int Hp, GridPos Pos, bool Defending = false, bool ReactionUsed = false,
+    bool CurlUsed = false, Intent Intent = Intent.Approach, bool PouncedLast = false, ImmutableArray<GridPos> Marked = default)
 {
-    public static Fighter Fresh(FighterStats s, Row row) => new(s, s.MaxHp, row);
+    public static Fighter Fresh(FighterStats s, GridPos pos) => new(s, s.MaxHp, pos, Marked: []);
+
+    public bool Up => Hp > 0;
 }

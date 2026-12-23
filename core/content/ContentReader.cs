@@ -36,7 +36,7 @@ public sealed class ContentReader
         var e = Entity("item", itemId);
         var s = e.GetProperty("fields").GetProperty("stats");
         return new Weapon(itemId, e.GetProperty("name").GetString()!, DiceExpr.Parse(s.GetProperty("dano").GetString()!),
-            ReachOf(s), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0));
+            RangeOf(s), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0));
     }
 
     public FighterStats Enemy(string enemyId)
@@ -45,7 +45,8 @@ public sealed class ContentReader
         var s = e.GetProperty("fields").GetProperty("stats");
         return new FighterStats(enemyId, e.GetProperty("name").GetString()!, Int(s, "hp", 1), Int(s, "defesa", 10),
             Int(s, "ataque", 0), DiceExpr.Parse(s.GetProperty("dano").GetString()!), Int(s, "acoes", 2),
-            Int(s, "peso", 0), ReachOf(s));
+            Int(s, "peso", 0), RangeOf(s), Int(s, "oportunidade", 0) > 0, Int(s, "perseguir", 0) > 0,
+            Int(s, "enrosca", 0) > 0, s.TryGetProperty("bote", out var b) && b.ValueKind == JsonValueKind.String ? DiceExpr.Parse(b.GetString()!) : null);
     }
 
     private JsonElement Entity(string type, string id)
@@ -58,9 +59,14 @@ public sealed class ContentReader
 
     private JsonElement Fields(string type, string id) => Entity(type, id).GetProperty("fields");
 
-    /// <summary>stats.alcance da ficha: "perto" (padrão) ou "longe".</summary>
-    private static Reach ReachOf(JsonElement stats) =>
-        stats.TryGetProperty("alcance", out var v) && v.ValueKind == JsonValueKind.String && v.GetString() == "longe" ? Reach.Ranged : Reach.Melee;
+    /// <summary>stats.alcance da ficha: "perto" (padrão), "lanca" ou "longe", em casas.</summary>
+    private static int RangeOf(JsonElement stats) =>
+        (stats.TryGetProperty("alcance", out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "perto") switch
+        {
+            "longe" => 6,
+            "lanca" => 2,
+            _ => 1
+        };
 
     private static int Int(JsonElement o, string name, int fallback) =>
         o.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : fallback;

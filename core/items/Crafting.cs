@@ -5,7 +5,7 @@ using System.Linq;
 namespace Eras.Core.Items;
 
 /// <summary>
-/// Fabricar na bancada. A arma básica não tem teste de d20 (decisão D4 da fatia 1: ensina o craft sem frustrar):
+/// Fabricar com a receita. A arma básica não tem teste de d20 (decisão D4 da fatia 1: ensina o craft sem frustrar):
 /// com o material, sai sempre. O teste entra no T1 de ancestral.
 /// </summary>
 public static class Crafting

@@ -1,75 +1,113 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Collections.Immutable;
+using System.Linq;
 using Eras.Core.Content;
 using Eras.Core.Dice;
 
 namespace Eras.Core.Combat;
 
 /// <summary>
-/// Combate por turno de lado, sem grade: cada um está na Frente ou Atrás do seu lado (decision:grade_no_combate). O
-/// jogador tem as ações das regras (3): golpear (no máximo 2 por turno, o 2º com −5), defender (Defesa +2 até o próximo
-/// turno dele), trocar de posição (custo pelo peso) e encerrar o turno. Golpe de perto só sai da Frente; o de longe sai
-/// de qualquer posição, com −2 se o inimigo está na Frente dele. Golpe: d20 + acerto contra Defesa; o crítico dobra os
-/// dados. Aqui a luta é de um contra um, e quem está sozinho está sempre exposto: cobertura, flanco e área entram com a
-/// luta em grupo. O inimigo mostra a intenção antes e a cumpre.
+/// Combate em grade, um Pathfinder 2e modificado (decision:grade_no_combate). Turno por lado; o jogador tem 3 ações:
+/// andar (casas pelo peso; andar 1 casa é o Passo, que não provoca), golpear (no máximo 2 por turno, o 2º com −5),
+/// defender (Defesa +2 até o próximo turno dele) e encerrar. Golpe: d20 + acerto contra Defesa; o crítico dobra os dados.
+/// Flanco, cobertura, tiro colado e ataque de oportunidade entram na conta. Cada inimigo mostra a intenção e a cumpre.
 /// </summary>
 public static class CombatRules
 {
-    public static CombatState Start(Rules rules, FighterStats player, Row playerRow, FighterStats enemy, Row enemyRow, ulong seed)
+    public static CombatState Start(Rules rules, Field field, FighterStats player, GridPos playerPos,
+        IEnumerable<(FighterStats stats, GridPos pos)> enemies, ulong seed)
     {
-        var s = new CombatState(rules, Fighter.Fresh(player, playerRow), Fighter.Fresh(enemy, enemyRow),
-            rules.PlayerActions, 0, 0, new Rng(seed, 0), 1, Intent.Approach, CombatOutcome.Ongoing);
-        return s with { EnemyIntent = NextIntent(s) };
+        var s = new CombatState(rules, field, Fighter.Fresh(player, playerPos),
+            [.. enemies.Select(e => Fighter.Fresh(e.stats, e.pos))], rules.PlayerActions, 0, new Rng(seed, 0), 1, true, CombatOutcome.Ongoing);
+        return WithIntents(s);
     }
 
-    public static string IntentText(Intent i) => i switch
+    public static string IntentText(Fighter e) => (e.Marked.IsEmpty ? "" : "solta o bote e ") + e.Intent switch
     {
-        Intent.Bite => "vai morder",
+        Intent.Strike => "vai atacar",
+        Intent.Surround => "vai cercar",
+        Intent.Shoot => "vai atirar",
+        Intent.Pounce => "vai armar o bote",
         Intent.Curl => "vai se enroscar",
-        _ => "vai para a frente"
+        _ => "vai chegar perto"
     };
 
-    /// <summary>
-    /// O custo em ações de trocar de posição: leve (até FreeShiftMaxWeight) tem a 1ª do turno grátis; pesado (a partir de
-    /// HeavyWeight) paga 2; o resto paga 1.
-    /// </summary>
-    public static int ShiftCost(Rules rules, FighterStats f, int shiftsThisTurn) =>
-        f.Weight >= rules.HeavyWeight ? 2 : f.Weight <= rules.FreeShiftMaxWeight && shiftsThisTurn == 0 ? 0 : 1;
+    /// <summary>Casas por ação de andar, pelo peso do equipamento.</summary>
+    public static int Speed(Rules rules, FighterStats f) =>
+        f.Weight >= rules.HeavyWeight ? rules.MoveHeavy : f.Weight > rules.LightMaxWeight ? rules.MoveMedium : rules.MoveLight;
 
-    public static CombatStep Shift(CombatState s)
+    /// <summary>As casas aonde o jogador chega com 1 ação, com quantas casas anda.</summary>
+    public static Dictionary<GridPos, int> Reachable(CombatState s) =>
+        s.Field.Reachable(s.Player.Pos, Speed(s.Rules, s.Player.Stats), s.Occupied());
+
+    /// <summary>
+    /// A Defesa do lutador contra este golpe. Defender e cobertura são do mesmo tipo de bônus: vale o maior. Flanco (dois
+    /// inimigos de perto colados em lados opostos) tira 2.
+    /// </summary>
+    public static int DefenseAgainst(CombatState s, int victim, int attacker)
     {
-        int cost = ShiftCost(s.Rules, s.Player.Stats, s.ShiftsThisTurn);
-        if (Refuse(s, cost) is { } no)
-            return no;
-        var to = s.Player.Row == Row.Front ? Row.Back : Row.Front;
-        var n = s with { Player = s.Player with { Row = to }, ActionsLeft = s.ActionsLeft - cost, ShiftsThisTurn = s.ShiftsThisTurn + 1 };
-        return Ok(n with { EnemyIntent = NextIntent(n) }, to == Row.Front ? "Você foi para a frente." : "Você foi para trás.");
+        var (v, a) = (Get(s, victim), Get(s, attacker));
+        int bonus = v.Defending ? s.Rules.DefendBonus : 0;
+        if (!a.Stats.IsMelee && s.Field.HasCover(a.Pos, v.Pos))
+            bonus = Math.Max(bonus, s.Rules.CoverBonus);
+        return v.Stats.Defense + bonus - (victim == 0 && IsFlanked(s) ? s.Rules.FlankPenalty : 0);
     }
 
-    /// <summary>O golpe sai desta posição? De perto, só da Frente.</summary>
-    public static bool CanStrikeFrom(Fighter f) => f.Stats.Reach == Reach.Ranged || f.Row == Row.Front;
-
-    public static CombatStep Attack(CombatState s)
+    /// <summary>O jogador está entre dois inimigos de perto, em lados opostos?</summary>
+    public static bool IsFlanked(CombatState s)
     {
-        int cost = 1;
-        if (Refuse(s, cost) is { } no)
+        var p = s.Player.Pos;
+        var near = s.Enemies.Where(e => e.Up && e.Stats.IsMelee && e.Pos.DistanceTo(p) == 1).Select(e => e.Pos).ToHashSet();
+        return near.Any(c => near.Contains(new GridPos(2 * p.X - c.X, 2 * p.Y - c.Y)));
+    }
+
+    /// <summary>As casas onde o jogador pode começar, de graça, antes da 1ª ação.</summary>
+    public static IEnumerable<GridPos> StartCells(CombatState s)
+    {
+        if (!s.Setup)
+            yield break;
+        var occupied = s.Occupied();
+        for (int x = s.Rules.StartFirstColumn; x <= s.Rules.StartLastColumn; x++)
+            for (int y = 0; y < s.Field.Height; y++)
+                if (new GridPos(x, y) is var c && !occupied.Contains(c) && !s.Field.Obstacles.Contains(c))
+                    yield return c;
+    }
+
+    public static CombatStep Place(CombatState s, GridPos at)
+    {
+        if (!StartCells(s).Contains(at))
+            return Fail(s, "Não dá para começar aí.");
+        var n = WithIntents(s with { Player = s.Player with { Pos = at } });
+        return new CombatStep(n, true, [new CombatEvent("Você escolheu onde começar.", 0, To: at)]);
+    }
+
+    public static CombatStep Move(CombatState s, GridPos to)
+    {
+        if (Refuse(s, 1) is { } no)
+            return no;
+        if (!Reachable(s).TryGetValue(to, out int steps))
+            return Fail(s, "Não dá para andar até lá.");
+        var t = Spend(s, 1);
+        t.Walk(0, to, steps);
+        return t.Done();
+    }
+
+    /// <summary>Golpeia o inimigo de índice <paramref name="target"/> (0 é o primeiro).</summary>
+    public static CombatStep Attack(CombatState s, int target = 0)
+    {
+        if (Refuse(s, 1) is { } no)
             return no;
         if (s.AttacksThisTurn >= s.Rules.MaxAttacksPerTurn)
             return Fail(s, $"Só {s.Rules.MaxAttacksPerTurn} golpes por turno.");
-        if (!CanStrikeFrom(s.Player))
-            return Fail(s, "De trás, o golpe não alcança: vá para a frente.");
-        var log = ImmutableArray.CreateBuilder<string>();
-        var (rng, enemy) = Strike(s.Rules, s.Rng, s.Player, s.Enemy, s.AttacksThisTurn, log);
-        var n = s with { Rng = rng, Enemy = enemy, ActionsLeft = s.ActionsLeft - cost, AttacksThisTurn = s.AttacksThisTurn + 1 };
-        if (enemy.Hp == 0)
-        {
-            n = n with { Outcome = CombatOutcome.Cleansed };
-            log.Add($"{enemy.Stats.Name} foi limpo.");
-        }
-        return new CombatStep(n, true, log.ToImmutable());
+        if (target < 0 || target >= s.Enemies.Length || !s.Enemies[target].Up)
+            return Fail(s, "Escolha um inimigo.");
+        if (s.Player.Pos.DistanceTo(s.Enemies[target].Pos) > s.Player.Stats.Range)
+            return Fail(s, "Longe demais para golpear.");
+        var t = Spend(s, 1);
+        t.State = t.State with { AttacksThisTurn = s.AttacksThisTurn + 1 };
+        t.Strike(0, target + 1, s.AttacksThisTurn, s.Player.Stats.IsMelee ? "golpeia" : "atira");
+        return t.Done();
     }
 
     public static CombatStep Defend(CombatState s)
@@ -78,99 +116,51 @@ public static class CombatRules
             return no;
         if (s.Player.Defending)
             return Fail(s, "Já está defendendo.");
-        return Ok(s with { Player = s.Player with { Defending = true }, ActionsLeft = s.ActionsLeft - 1 },
-            $"Defendendo: Defesa +{s.Rules.DefendBonus} até o próximo turno.");
+        var t = Spend(s, 1);
+        t[0] = t[0] with { Defending = true };
+        t.Say(new CombatEvent($"Defendendo: Defesa +{s.Rules.DefendBonus} até o próximo turno.", 0));
+        return t.Done();
     }
 
-    /// <summary>Encerra o turno do jogador: o inimigo age inteiro e volta a vez do jogador, com a nova intenção.</summary>
+    /// <summary>Encerra o turno do jogador: cada inimigo age inteiro, na ordem, e volta a vez com as novas intenções.</summary>
     public static CombatStep EndTurn(CombatState s)
     {
         if (s.Outcome != CombatOutcome.Ongoing)
             return Fail(s, "A luta acabou.");
-        var log = ImmutableArray.CreateBuilder<string>();
-        var e = s.Enemy with { Defending = false };   // o enroscar dura até o próximo turno dele
-        var p = s.Player;
-        var rng = s.Rng;
-        int actions = e.Stats.Actions, bites = 0;
-        if (s.EnemyIntent == Intent.Curl)
+        var t = new CombatTurn(s with { Setup = false });
+        for (int i = 1; i <= s.Enemies.Length && t.State.Outcome == CombatOutcome.Ongoing; i++)
+            if (t[i].Up)
+                EnemyTurn.Play(t, i);
+        if (t.State.Outcome != CombatOutcome.Ongoing)
+            return t.Done();
+        t.State = WithIntents(t.State with
         {
-            e = e with { Defending = true, CurlUsed = true };
-            log.Add($"{e.Stats.Name} se enroscou: Defesa +{s.Rules.DefendBonus}.");
-            actions = 0;
-        }
-        if (actions > 0 && !CanStrikeFrom(e))
-        {
-            int cost = ShiftCost(s.Rules, e.Stats, 0);
-            if (cost <= actions)
-            {
-                log.Add($"{e.Stats.Name} vem para a frente.");
-                e = e with { Row = Row.Front };
-                actions -= cost;
-            }
-        }
-        while (actions > 0 && p.Hp > 0 && bites < s.Rules.MaxAttacksPerTurn && CanStrikeFrom(e))
-        {
-            log.Add($"{e.Stats.Name} morde.");
-            (rng, p) = Strike(s.Rules, rng, e, p, bites, log);
-            bites++;
-            actions--;
-        }
-        var n = s with { Enemy = e, Player = p with { Defending = false }, Rng = rng };
-        if (p.Hp == 0)
-        {
-            log.Add("Você caiu.");
-            return new CombatStep(n with { Outcome = CombatOutcome.Fallen }, true, log.ToImmutable());
-        }
-        n = n with { ActionsLeft = s.Rules.PlayerActions, AttacksThisTurn = 0, ShiftsThisTurn = 0, Round = s.Round + 1 };
-        n = n with { EnemyIntent = NextIntent(n) };
-        log.Add($"Intenção: {e.Stats.Name} {IntentText(n.EnemyIntent)}.");
-        return new CombatStep(n, true, log.ToImmutable());
+            Player = t.State.Player with { Defending = false, ReactionUsed = false },
+            ActionsLeft = s.Rules.PlayerActions, AttacksThisTurn = 0, Round = s.Round + 1
+        });
+        foreach (var e in t.State.Enemies.Where(e => e.Up))
+            t.Say(new CombatEvent($"{e.Stats.Name} {IntentText(e)}."));
+        return t.Done();
     }
 
-    /// <summary>A intenção do inimigo para o próximo turno, vista do estado atual.</summary>
-    public static Intent NextIntent(CombatState s)
+    private static CombatState WithIntents(CombatState s)
     {
-        var e = s.Enemy;
-        if (!e.CurlUsed && e.Hp * 2 <= e.Stats.MaxHp)
-            return Intent.Curl;
-        // vem para a frente e ainda morde no mesmo turno, se sobrar ação
-        return CanStrikeFrom(e) || e.Stats.Actions > ShiftCost(s.Rules, e.Stats, 0) ? Intent.Bite : Intent.Approach;
+        for (int i = 1; i <= s.Enemies.Length; i++)
+            if (s.Enemies[i - 1].Up)
+                s = s with { Enemies = s.Enemies.SetItem(i - 1, s.Enemies[i - 1] with { Intent = EnemyTurn.Choose(s, i) }) };
+        return s;
     }
 
-    private static (Rng, Fighter) Strike(Rules rules, Rng rng, Fighter atk, Fighter def, int attacksBefore,
-        ImmutableArray<string>.Builder log)
-    {
-        var (nat, r1) = rng.Roll(20);
-        int mod = atk.Stats.AttackBonus - (attacksBefore > 0 ? rules.SecondAttackPenalty : 0)
-                  - (atk.Stats.Reach == Reach.Ranged && def.Row == Row.Front ? rules.PointBlankPenalty : 0);
-        int target = def.Stats.Defense + (def.Defending ? rules.DefendBonus : 0);
-        var degree = Check.DegreeOf(nat, mod, target);
-        string word = degree switch
-        {
-            Degree.CritSuccess => "crítico",
-            Degree.Success => "acerto",
-            Degree.Failure => "erro",
-            _ => "erro crítico"
-        };
-        log.Add($"d20: {nat} {(mod < 0 ? "-" : "+")} {Math.Abs(mod)} = {nat + mod} contra Defesa {target}: {word}");
-        if (degree < Degree.Success)
-            return (r1, def);
-        var (dmg, _, r2) = atk.Stats.Damage.Roll(r1, degree == Degree.CritSuccess ? 2 : 1);
-        int hp = Math.Max(0, def.Hp - dmg);
-        log.Add($"Dano: {dmg}. {def.Stats.Name}: {hp}/{def.Stats.MaxHp}.");
-        return (r2, def with { Hp = hp });
-    }
+    private static Fighter Get(CombatState s, int i) => i == 0 ? s.Player : s.Enemies[i - 1];
+
+    private static CombatTurn Spend(CombatState s, int cost) => new(s with { ActionsLeft = s.ActionsLeft - cost, Setup = false });
 
     private static CombatStep? Refuse(CombatState s, int cost)
     {
         if (s.Outcome != CombatOutcome.Ongoing)
             return Fail(s, "A luta acabou.");
-        if (s.ActionsLeft < cost)
-            return Fail(s, "Sem ações neste turno.");
-        return null;
+        return s.ActionsLeft < cost ? Fail(s, "Sem ações neste turno.") : null;
     }
 
-    private static CombatStep Ok(CombatState s, string line) => new(s, true, [line]);
-
-    private static CombatStep Fail(CombatState s, string line) => new(s, false, [line]);
+    private static CombatStep Fail(CombatState s, string line) => new(s, false, [new CombatEvent(line)]);
 }

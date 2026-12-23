@@ -8,7 +8,7 @@ public class LoadoutTests
     [Fact]
     public void ToFighter_ComOFacao_ForcaBrutaEntraNoAcertoENoDano()
     {
-        var facao = new Weapon("facao_rustico", "Facão rústico", DiceExpr.Parse("1d6"), Reach.Melee, 1, 1, 0);
+        var facao = new Weapon("facao_rustico", "Facão rústico", DiceExpr.Parse("1d6"), 1, 1, 1, 0);
         var f = Loadout.Empty.Equip(facao).ToFighter(TestData.Rules, "tocado", "Tocado");
         Assert.Equal(1, f.AttackBonus);
         Assert.Equal(new DiceExpr(1, 6, 1), f.Damage);

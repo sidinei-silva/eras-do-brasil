@@ -24,6 +24,6 @@ public sealed record Loadout(Weapon? MainHand)
     {
         var dmg = MainHand?.Damage ?? new DiceExpr(1, 2, 0);
         return new FighterStats(id, name, rules.HpBase, rules.DefenseBase, ForcaBruta + (MainHand?.ItemBonus ?? 0),
-            dmg with { Bonus = dmg.Bonus + ForcaBruta }, rules.PlayerActions, 0, MainHand?.Reach ?? Reach.Melee);
+            dmg with { Bonus = dmg.Bonus + ForcaBruta }, rules.PlayerActions, 0, MainHand?.Range ?? 1);
     }
 }
