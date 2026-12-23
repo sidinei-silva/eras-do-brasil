@@ -51,9 +51,23 @@ public partial class HudView : Control
         _quest.AddChild(_questStep);
 
         // os menus: só o que se abre andando (habilidade é da luta: decision:habilidades_so_na_luta)
-        var bag = new Button { Text = "Mochila (I)", FocusMode = FocusModeEnum.None, Position = new Vector2(640 - 8 - 84, 360 - 8 - 20), Size = new Vector2(84, 20), ClipText = true };
-        bag.AddThemeFontSizeOverride("font_size", 9);
+        var bag = new TextureButton
+        {
+            TextureNormal = _kit.Frame(_cfg.ItemSlot), FocusMode = FocusModeEnum.None, TooltipText = "Mochila (I)",
+        };
+        var slot = bag.TextureNormal?.GetSize() ?? new Vector2(28, 28);
+        bag.Position = new Vector2(640 - 8, 360 - 8) - slot;
         bag.Pressed += () => BagPressed?.Invoke();
+        var icon = new TextureRect { Texture = _kit.Frame(_cfg.BagIcon), MouseFilter = MouseFilterEnum.Ignore };
+        icon.Position = ((slot - (icon.Texture?.GetSize() ?? Vector2.Zero)) / 2).Round();
+        bag.AddChild(icon);
+        // a tecla numa plaquinha, por cima do canto do espaço
+        var key = SmallLabel(new Vector2(-6, -7), 14, ErasTheme.Gold, 9);
+        key.Text = "I";
+        key.HorizontalAlignment = HorizontalAlignment.Center;
+        key.AddThemeStyleboxOverride("normal", new StyleBoxFlat { BgColor = ErasTheme.Panel, BorderColor = ErasTheme.Dim, BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1 });
+        bag.AddChild(key);
+        key.SetDeferred(Control.PropertyName.Size, new Vector2(14, 13));   // o Label nasce com a altura da fonte padrão
         AddChild(bag);
 
         Log = new GameLog(_cfg.LogLines, _cfg.LogSeconds) { Position = new Vector2(8, 220), Size = new Vector2(200, 100) };

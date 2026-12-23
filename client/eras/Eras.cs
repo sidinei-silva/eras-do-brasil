@@ -16,7 +16,8 @@ namespace Eras.Client;
 /// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
 /// --eras-event=chave abre a tela do evento (bancada, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
-/// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela.
+/// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela;
+/// --eras-auto=fim joga e para no resultado.
 /// </summary>
 public partial class Eras : Node
 {
@@ -251,6 +252,8 @@ public partial class Eras : Node
             if (Arg("eras-auto") == "abrir")
                 return;
             fight.AutoPlay();
+            if (Arg("eras-auto") == "fim")
+                return;
             await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
             fight.Finish();
             GD.Print($"ERAS depois teiu_limpo={Jogo.Call("variavel", "$teiu_limpo")} vida={Jogo.Call("variavel", "$vida")}");

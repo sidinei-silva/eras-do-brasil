@@ -25,6 +25,8 @@ public partial class CombatWindow : Control
     private CombatField _field = null!;
     private Label _turn = null!;
     private GameLog _log = null!;
+    private Control _skills = null!;
+    private bool _over;
     private Button _attack = null!, _defend = null!, _shift = null!, _end = null!, _done = null!;
 
     public CombatWindow(Node jogo, PlayState play, CombatStation station, UiKit kit, HudConfig hud, Action<string> log)
@@ -69,7 +71,9 @@ public partial class CombatWindow : Control
         _shift = Act(acts, "Trocar (4)", () => Apply(CombatRules.Shift(_s)));
         _done = Act(acts, "Continuar", Finish);
 
-        SkillBar(panel, new Vector2(188, y));
+        _skills = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        panel.AddChild(_skills);
+        SkillBar(_skills, new Vector2(188, y));
 
         _log = new GameLog(5, 30, fromTop: true) { Position = new Vector2(372, y), Size = new Vector2(196, 66) };
         panel.AddChild(_log);
@@ -121,7 +125,7 @@ public partial class CombatWindow : Control
     {
         bool on = _s.Outcome == CombatOutcome.Ongoing;
         _turn.Text = on ? $"Rodada {_s.Round} · sua vez · ações {_s.ActionsLeft}/{_s.Rules.PlayerActions}"
-            : _s.Outcome == CombatOutcome.Cleansed ? $"{_s.Enemy.Stats.Name} foi limpo" : "Você caiu";
+            : "Fim da luta";
         _field.Show(_s);
         int cost = CombatRules.ShiftCost(_s.Rules, _s.Player.Stats, _s.ShiftsThisTurn);
         _attack.Disabled = _s.ActionsLeft < 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || !CombatRules.CanStrikeFrom(_s.Player);
@@ -132,6 +136,16 @@ public partial class CombatWindow : Control
             b.Visible = on;
         _shift.Visible = on && _station.AllowShift;
         _done.Visible = !on;
+        _skills.Visible = on;
+        if (!on && !_over)
+        {
+            _over = true;
+            bool won = _s.Outcome == CombatOutcome.Cleansed;
+            _field.ShowResult(ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin),
+                (won ? $"{_s.Enemy.Stats.Name} foi limpo" : "Você caiu", won ? ErasTheme.Gold : ErasTheme.Warn),
+                (won ? $"Sua vida: {_s.Player.Hp}/{_s.Player.Stats.MaxHp}" : "A vida volta cheia.", ErasTheme.Text),
+                (won ? _station.Reward : "Tente de novo.", ErasTheme.Text));
+        }
         if (!on)
             _done.CallDeferred(Control.MethodName.GrabFocus);
         else if (GetViewport().GuiGetFocusOwner() is Button { Disabled: true })

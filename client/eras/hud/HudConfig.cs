@@ -13,7 +13,7 @@ public sealed record HudConfig(
     string Life, string LifeMax, string Dom, string DomMax, string Weapon,
     string[] Items, string ItemVarPrefix, string IconPrefix,
     int SkillSlots, int LockedSlots,
-    string Bar, string Panel, int PanelMargin, string SkillSlot, string ItemSlot, string QuestMark,
+    string Bar, string Panel, int PanelMargin, string SkillSlot, string ItemSlot, string BagIcon, string QuestMark,
     int LogLines, double LogSeconds)
 {
     public static HudConfig Load()

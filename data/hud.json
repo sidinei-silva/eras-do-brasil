@@ -14,6 +14,7 @@
   "PanelMargin": 8,
   "SkillSlot": "asset:espaco_de_habilidade",
   "ItemSlot": "asset:espaco_de_item",
+  "BagIcon": "asset:icone_mochila",
   "QuestMark": "asset:marcador_do_rastreador",
   "LogLines": 5,
   "LogSeconds": 6

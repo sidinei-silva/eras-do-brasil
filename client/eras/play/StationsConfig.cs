@@ -9,17 +9,19 @@ namespace Eras.Client.Play;
 /// <summary>Uma bancada: o evento do mapa que a abre e o item que ela fabrica.</summary>
 public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand);
 
-/// <summary>Uma peça do cenário da luta: a ficha da arte e o pé dela no campo, em pixels da arte.</summary>
-public sealed record ScenePiece(string Asset, int X, int Y);
+/// <summary>Uma peça do cenário da luta: a ficha da arte e o pé dela no campo, em pixels da arte. Stands: fica em
+/// pé (projeta sombra e vai para o fundo, mais escura).</summary>
+public sealed record ScenePiece(string Asset, int X, int Y, bool Stands = false);
 
 /// <summary>
 /// Uma luta: o evento que a começa, o inimigo, a posição em que cada um começa, a variável marcada na vitória e o
 /// cenário da janela (o campo tem 560×220 na tela; Zoom amplia a arte;
-/// Light é a cor da luz do lugar). AllowShift desliga a troca de posição, que
+/// Light é a cor da luz do lugar). Reward é a
+/// linha do resultado. AllowShift desliga a troca de posição, que
 /// a primeira luta não ensina.
 /// </summary>
 public sealed record CombatStation(string Event, string Enemy, string Place, Row PlayerRow, Row EnemyRow, bool AllowShift,
-    string WinVar, string PlayerSprite, int[] PlayerFrames, string EnemySprite, int[] EnemyFrames, int Zoom, string Ground, string Light,
+    string WinVar, string PlayerSprite, int[] PlayerFrames, string EnemySprite, int[] EnemyFrames, int Zoom, string Ground, string Light, string Reward,
     ScenePiece[] Scene);
 
 /// <summary>
