@@ -70,6 +70,7 @@ public partial class Eras : Node
         if (_hud != null)
             return;
         _hud = new HudView(Jogo, _hudCfg, _kit);
+        _hud.BagPressed += TryOpenInventory;
         _hudLayer.AddChild(_hud);
     }
 
@@ -83,11 +84,18 @@ public partial class Eras : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (_hud == null || _inventory != null || _modal != null || e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I }
-            || !Jogo.Call("livre").AsBool())
+        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.I } || !CanOpenInventory)
             return;
         GetViewport().SetInputAsHandled();
         OpenInventory();
+    }
+
+    private bool CanOpenInventory => _hud != null && _inventory == null && _modal == null && Jogo.Call("livre").AsBool();
+
+    private void TryOpenInventory()
+    {
+        if (CanOpenInventory)
+            OpenInventory();
     }
 
     public void OpenInventory()

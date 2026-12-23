@@ -4,9 +4,9 @@ using Godot;
 namespace Eras.Client.Hud;
 
 /// <summary>
-/// O HUD em jogo: vida e Dom (canto superior esquerdo), o passo da missão (canto superior direito), a barra de 6
-/// habilidades embaixo (os 3 do ancestral trancados) e o registro (canto inferior esquerdo). Lê o jogo da IDE pela
-/// ponte Jogo algumas vezes por segundo.
+/// O HUD andando no mapa: vida e Dom (canto superior esquerdo), o passo da missão (canto superior direito), o registro
+/// (canto inferior esquerdo) e o botão da mochila. Não tem barra de habilidade nem de ferramenta: elas só existem na
+/// janela da luta. Lê o jogo da IDE pela ponte Jogo algumas vezes por segundo.
 /// </summary>
 public partial class HudView : Control
 {
@@ -18,10 +18,12 @@ public partial class HudView : Control
     private ColorRect _lifeEmpty = null!, _domEmpty = null!;
     private Label _lifeText = null!, _domText = null!, _questName = null!, _questStep = null!;
     private Control _quest = null!;
-    private TextureRect _weaponIcon = null!;
     private double _tick;
 
     public GameLog Log { get; private set; } = null!;
+
+    /// <summary>O botão da mochila foi apertado.</summary>
+    public event System.Action? BagPressed;
 
     public HudView(Node jogo, HudConfig cfg, UiKit kit)
     {
@@ -48,23 +50,11 @@ public partial class HudView : Control
         _quest.AddChild(_questName);
         _quest.AddChild(_questStep);
 
-        const int slot = 28, gap = 2;
-        int total = _cfg.SkillSlots * slot + (_cfg.SkillSlots - 1) * gap;
-        var x0 = (640 - total) / 2;
-        for (int i = 0; i < _cfg.SkillSlots; i++)
-        {
-            bool locked = i >= _cfg.SkillSlots - _cfg.LockedSlots;
-            var pos = new Vector2(x0 + i * (slot + gap), 360 - slot - 6);
-            AddChild(new TextureRect { Texture = _kit.Frame(_cfg.SkillSlot, locked ? 1 : 0), Position = pos, MouseFilter = MouseFilterEnum.Ignore });
-            var key = SmallLabel(pos + new Vector2(2, -1), 10, ErasTheme.Dim, 8);
-            key.Text = (i + 1).ToString();
-            AddChild(key);
-            if (i == 0)
-            {
-                _weaponIcon = new TextureRect { Position = pos + new Vector2(2, 2), MouseFilter = MouseFilterEnum.Ignore };
-                AddChild(_weaponIcon);
-            }
-        }
+        // os menus: só o que se abre andando (habilidade é da luta: decision:habilidades_so_na_luta)
+        var bag = new Button { Text = "Mochila (I)", FocusMode = FocusModeEnum.None, Position = new Vector2(640 - 8 - 76, 360 - 8 - 18), Size = new Vector2(76, 18) };
+        bag.AddThemeFontSizeOverride("font_size", 9);
+        bag.Pressed += () => BagPressed?.Invoke();
+        AddChild(bag);
 
         Log = new GameLog(_cfg.LogLines, _cfg.LogSeconds) { Position = new Vector2(8, 220), Size = new Vector2(200, 100) };
         AddChild(Log);
@@ -84,9 +74,6 @@ public partial class HudView : Control
     {
         SetBar(_lifeEmpty, _lifeText, Num(_cfg.Life), Num(_cfg.LifeMax));
         SetBar(_domEmpty, _domText, Num(_cfg.Dom), Num(_cfg.DomMax));
-
-        var weapon = Str(_cfg.Weapon);
-        _weaponIcon.Texture = weapon == "" ? null : _kit.Frame(_cfg.IconPrefix + weapon);
 
         var quests = _jogo.Call("missoes_ativas").AsGodotArray();
         _quest.Visible = quests.Count > 0;
@@ -142,11 +129,5 @@ public partial class HudView : Control
     {
         var v = _jogo.Call("variavel", name);
         return v.VariantType is Variant.Type.Int or Variant.Type.Float ? v.AsDouble() : 0;
-    }
-
-    private string Str(string name)
-    {
-        var v = _jogo.Call("variavel", name);
-        return v.VariantType == Variant.Type.String ? v.AsString() : "";
     }
 }
