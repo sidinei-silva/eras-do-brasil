@@ -2,6 +2,7 @@
 using System.Collections.Immutable;
 using System.Text;
 using Eras.Client.Hud;
+using Eras.Core.Combat;
 using Eras.Core.Content;
 using Eras.Core.Items;
 using Godot;
@@ -58,6 +59,14 @@ public sealed class PlayState
     {
         get => (int)Num(_hud.Life);
         set => _jogo.Call("mudar_variavel", _hud.Life, value);
+    }
+
+    /// <summary>O tocado pronto para lutar, com a vida que sobrou.</summary>
+    public (FighterStats stats, int hp) Fighter()
+    {
+        var f = Loadout.ToFighter(Rules, "tocado", "Você");
+        int life = Life;
+        return (f, life > 0 && life < f.MaxHp ? life : f.MaxHp);
     }
 
     public string ItemName(string id)

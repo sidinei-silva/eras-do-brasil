@@ -2,21 +2,41 @@
   "Crafting": [
     { "Event": "map:travessia/bancada", "Item": "facao_rustico", "EquipIfEmptyHand": true }
   ],
+  "RiskLow": 90,
+  "RiskMedium": 65,
   "Combat": [
     {
       "Event": "map:travessia/arena",
       "Enemy": "teiu_rachado",
-      "Width": 7,
-      "Height": 5,
-      "PlayerX": 1,
-      "PlayerY": 2,
-      "EnemyX": 5,
-      "EnemyY": 2,
+      "Place": "Terreiro da Travessia",
+      "PlayerRow": 0,
+      "EnemyRow": 1,
+      "AllowShift": false,
       "WinVar": "$teiu_limpo",
       "PlayerSprite": "asset:tocado",
-      "PlayerFrame": 12,
+      "PlayerFrames": [12, 13],
       "EnemySprite": "asset:teiu_rachado",
-      "EnemyFrame": 0
+      "EnemyFrames": [0, 1],
+      "Zoom": 2,
+      "Ground": "#92735f",
+      "Light": "#ebdcc8",
+      "Scene": [
+        { "Asset": "asset:chao_varrido", "X": 150, "Y": 122 },
+        { "Asset": "asset:cascalho_no_chao_a", "X": 30, "Y": 112 },
+        { "Asset": "asset:capim_ralo_no_chao_a", "X": 250, "Y": 72 },
+        { "Asset": "asset:mandacaru_medio", "X": 24, "Y": 56 },
+        { "Asset": "asset:arvore_jovem", "X": 92, "Y": 46 },
+        { "Asset": "asset:moita_espinhenta", "X": 142, "Y": 40 },
+        { "Asset": "asset:lajedo", "X": 190, "Y": 46 },
+        { "Asset": "asset:arvore_jovem", "X": 236, "Y": 50 },
+        { "Asset": "asset:moita_pequena", "X": 276, "Y": 58 },
+        { "Asset": "asset:xique_xique", "X": 62, "Y": 58 },
+        { "Asset": "asset:macambira", "X": 168, "Y": 52 },
+        { "Asset": "asset:pedriscos_a", "X": 120, "Y": 60 },
+        { "Asset": "asset:capim_seco", "X": 212, "Y": 56 },
+        { "Asset": "asset:capim_seco", "X": 6, "Y": 106 },
+        { "Asset": "asset:pedras_baixas", "X": 266, "Y": 108 }
+      ]
     }
   ]
 }

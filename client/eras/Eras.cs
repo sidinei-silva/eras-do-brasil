@@ -16,7 +16,7 @@ namespace Eras.Client;
 /// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
 /// --eras-event=chave abre a tela do evento (bancada, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
-/// --eras-auto fabrica ou joga a luta sozinho (teste).
+/// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela.
 /// </summary>
 public partial class Eras : Node
 {
@@ -116,13 +116,19 @@ public partial class Eras : Node
                 OpenModal(new CraftingWindow(Jogo, _play, c, _kit, _hudCfg, Log));
         foreach (var c in _stations.Combat)
             if (c.Event == key && !Jogo.Call("variavel", c.WinVar).AsBool())
-                OpenModal(new CombatWindow(Jogo, _play, c, _kit, _hudCfg, Log));
+                OpenModal(new EncounterWindow(_play, c, _stations, _kit, _hudCfg, () => OpenFight(c)));
     }
+
+    private void OpenFight(CombatStation c) => OpenModal(new CombatWindow(Jogo, _play, c, _kit, _hudCfg, Log));
 
     private void OpenModal(Control w)
     {
         _modal = w;
-        w.TreeExited += () => _modal = null;
+        w.TreeExited += () =>
+        {
+            if (_modal == w)
+                _modal = null;
+        };
         HudBehind(w);
         _ui.AddChild(w);
     }
@@ -135,7 +141,7 @@ public partial class Eras : Node
         _hud.Visible = false;
         window.TreeExited += () =>
         {
-            if (_hud != null && IsInstanceValid(_hud))
+            if (_hud != null && IsInstanceValid(_hud) && _modal == null)
                 _hud.Visible = true;
         };
     }
@@ -236,8 +242,14 @@ public partial class Eras : Node
             cw.Craft();
             GD.Print($"ERAS fabricou facao={Jogo.Call("variavel", "$item_facao_rustico")} mao={Jogo.Call("variavel", "$arma_equipada")}");
         }
-        else if (_modal is CombatWindow fight)
+        else if (_modal is EncounterWindow enc)
         {
+            enc.Accept();
+            await ToSignal(GetTree().CreateTimer(1.0), SceneTreeTimer.SignalName.Timeout);
+            if (_modal is not CombatWindow fight)
+                return;
+            if (Arg("eras-auto") == "abrir")
+                return;
             fight.AutoPlay();
             await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
             fight.Finish();

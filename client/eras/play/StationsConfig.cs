@@ -2,18 +2,31 @@
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
+using Eras.Core.Combat;
 
 namespace Eras.Client.Play;
 
 /// <summary>Uma bancada: o evento do mapa que a abre e o item que ela fabrica.</summary>
 public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand);
 
-/// <summary>Uma luta: o evento que a começa, o inimigo, a grade, onde cada um começa e a variável marcada na vitória.</summary>
-public sealed record CombatStation(string Event, string Enemy, int Width, int Height, int PlayerX, int PlayerY,
-    int EnemyX, int EnemyY, string WinVar, string PlayerSprite, int PlayerFrame, string EnemySprite, int EnemyFrame);
+/// <summary>Uma peça do cenário da luta: a ficha da arte e o pé dela no campo, em pixels da arte.</summary>
+public sealed record ScenePiece(string Asset, int X, int Y);
 
-/// <summary>Onde o mapa chama as telas do Eras (data/stations.json, embutido): bancadas e lutas, pelo sinal evento.</summary>
-public sealed record StationsConfig(CraftingStation[] Crafting, CombatStation[] Combat)
+/// <summary>
+/// Uma luta: o evento que a começa, o inimigo, a posição em que cada um começa, a variável marcada na vitória e o
+/// cenário da janela (o campo tem 560×220 na tela; Zoom amplia a arte;
+/// Light é a cor da luz do lugar). AllowShift desliga a troca de posição, que
+/// a primeira luta não ensina.
+/// </summary>
+public sealed record CombatStation(string Event, string Enemy, string Place, Row PlayerRow, Row EnemyRow, bool AllowShift,
+    string WinVar, string PlayerSprite, int[] PlayerFrames, string EnemySprite, int[] EnemyFrames, int Zoom, string Ground, string Light,
+    ScenePiece[] Scene);
+
+/// <summary>
+/// Onde o mapa chama as telas do Eras (data/stations.json, embutido): fabricação e lutas, pelo sinal evento. RiskLow e
+/// RiskMedium: a partir de que chance de vitória (%) o risco é baixo ou médio.
+/// </summary>
+public sealed record StationsConfig(CraftingStation[] Crafting, int RiskLow, int RiskMedium, CombatStation[] Combat)
 {
     public static StationsConfig Load() => Embedded.Json<StationsConfig>("data/stations.json");
 }

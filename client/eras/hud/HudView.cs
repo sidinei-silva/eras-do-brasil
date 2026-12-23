@@ -51,7 +51,7 @@ public partial class HudView : Control
         _quest.AddChild(_questStep);
 
         // os menus: só o que se abre andando (habilidade é da luta: decision:habilidades_so_na_luta)
-        var bag = new Button { Text = "Mochila (I)", FocusMode = FocusModeEnum.None, Position = new Vector2(640 - 8 - 76, 360 - 8 - 18), Size = new Vector2(76, 18) };
+        var bag = new Button { Text = "Mochila (I)", FocusMode = FocusModeEnum.None, Position = new Vector2(640 - 8 - 84, 360 - 8 - 20), Size = new Vector2(84, 20), ClipText = true };
         bag.AddThemeFontSizeOverride("font_size", 9);
         bag.Pressed += () => BagPressed?.Invoke();
         AddChild(bag);

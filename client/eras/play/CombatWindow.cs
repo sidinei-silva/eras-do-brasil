@@ -1,6 +1,5 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
 using Eras.Client.Hud;
 using Eras.Core.Combat;
 using Godot;
@@ -8,14 +7,13 @@ using Godot;
 namespace Eras.Client.Play;
 
 /// <summary>
-/// O combate em grade (D5: modal por cima do mapa escurecido). Mostra a grade no chão com o tocado e o inimigo, a
-/// faixa da vez (rodada, ações que restam, a intenção do inimigo) e as ações: Andar (escolha a casa), Golpear,
-/// Defender e Encerrar turno; teclas 1 a 4. Tudo passa pelo core (CombatRules). Na vitória marca a variável da luta;
-/// na queda a vida volta cheia e a luta pode ser tentada de novo.
+/// A janela da luta (decision:combate_em_janela): moldura própria por cima do mapa, com título, campo com o cenário do
+/// lugar, ações, a barra de 6 habilidades (3 da arma, 3 do ancestral), que só existe aqui, e o registro. Tudo passa pelo
+/// core (CombatRules). Na vitória marca a variável da luta; na queda a vida volta cheia e dá para tentar de novo.
 /// </summary>
 public partial class CombatWindow : Control
 {
-    private const int Cell = 32;
+    private static readonly Vector2 Frame = new(576, 324);
 
     private readonly Node _jogo;
     private readonly PlayState _play;
@@ -24,13 +22,10 @@ public partial class CombatWindow : Control
     private readonly HudConfig _hud;
     private readonly Action<string> _outerLog;
     private CombatState _s;
-    private Vector2 _origin;
-    private bool _moving;
-    private readonly List<ColorRect> _cells = new();
-    private TextureRect _player = null!, _enemy = null!, _cursor = null!;
-    private Label _turn = null!, _intent = null!, _hpPlayer = null!, _hpEnemy = null!;
+    private CombatField _field = null!;
+    private Label _turn = null!;
     private GameLog _log = null!;
-    private Button _move = null!, _attack = null!, _defend = null!, _end = null!, _done = null!;
+    private Button _attack = null!, _defend = null!, _shift = null!, _end = null!, _done = null!;
 
     public CombatWindow(Node jogo, PlayState play, CombatStation station, UiKit kit, HudConfig hud, Action<string> log)
     {
@@ -40,130 +35,76 @@ public partial class CombatWindow : Control
         _kit = kit;
         _hud = hud;
         _outerLog = log;
-        var player = play.Loadout.ToFighter(play.Rules, "tocado", "Você");
-        var enemy = play.Content.Enemy(station.Enemy);
-        _s = CombatRules.Start(play.Rules, station.Width, station.Height, player, new GridPos(station.PlayerX, station.PlayerY),
-            enemy, new GridPos(station.EnemyX, station.EnemyY), (ulong)Time.GetTicksUsec());
-        int life = play.Life;
-        if (life > 0 && life < player.MaxHp)
-            _s = _s with { Player = _s.Player with { Hp = life } };
+        var (you, hp) = play.Fighter();
+        _s = CombatRules.Start(play.Rules, you, station.PlayerRow, play.Content.Enemy(station.Enemy), station.EnemyRow, (ulong)Time.GetTicksUsec());
+        _s = _s with { Player = _s.Player with { Hp = hp } };
     }
 
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ErasTheme.Build();
-        ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.72f), MouseFilter = MouseFilterEnum.Stop });
-        _origin = new Vector2((640 - _s.Width * Cell) / 2, 76);
+        ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.55f), MouseFilter = MouseFilterEnum.Stop });
+        var panel = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
+        panel.Position = (new Vector2(640, 360) - Frame) / 2;
+        panel.Size = Frame;
+        AddChild(panel);
 
-        // a faixa da vez
-        var strip = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
-        strip.Position = new Vector2(120, 8);
-        strip.Size = new Vector2(400, 44);
-        AddChild(strip);
-        _turn = Small(new Vector2(10, 5), 380, ErasTheme.Gold);
-        _hpPlayer = Small(new Vector2(10, 17), 180, ErasTheme.Text);
-        _hpEnemy = Small(new Vector2(200, 17), 190, ErasTheme.Text);
-        _intent = Small(new Vector2(10, 28), 380, ErasTheme.Warn);
-        strip.AddChild(_turn);
-        strip.AddChild(_hpPlayer);
-        strip.AddChild(_hpEnemy);
-        strip.AddChild(_intent);
+        var title = Text(panel, new Vector2(12, 5), 300, ErasTheme.Gold, 11);
+        title.Text = $"{_s.Enemy.Stats.Name} · {_station.Place}";
+        _turn = Text(panel, new Vector2(Frame.X - 252, 6), 240, ErasTheme.Text, 9);
+        _turn.HorizontalAlignment = HorizontalAlignment.Right;
 
-        // a grade no chão
-        for (int y = 0; y < _s.Height; y++)
-            for (int x = 0; x < _s.Width; x++)
-            {
-                var c = new ColorRect { Position = CellPos(new GridPos(x, y)) + Vector2.One, Size = new Vector2(Cell - 2, Cell - 2), MouseFilter = MouseFilterEnum.Ignore };
-                c.SetMeta("x", x);
-                c.SetMeta("y", y);
-                _cells.Add(c);
-                AddChild(c);
-            }
-        _cursor = new TextureRect { Texture = _kit.Frame("asset:cursor_da_grade"), MouseFilter = MouseFilterEnum.Ignore, Visible = false };
-        AddChild(_cursor);
-        _player = Sprite(_station.PlayerSprite, _station.PlayerFrame, false);
-        _enemy = Sprite(_station.EnemySprite, _station.EnemyFrame, true);
+        _field = new CombatField(_station, _kit) { Position = new Vector2(8, 24) };
+        panel.AddChild(_field);
 
-        // as ações
-        var bar = new HBoxContainer { Position = new Vector2(120, 76 + _s.Height * Cell + 10), Size = new Vector2(400, 18) };
-        bar.AddThemeConstantOverride("separation", 4);
-        AddChild(bar);
-        _move = Act(bar, "1 Andar", () => { _moving = !_moving; Refresh(); });
-        _attack = Act(bar, "2 Golpear", () => Apply(CombatRules.Attack(_s)));
-        _defend = Act(bar, "3 Defender", () => Apply(CombatRules.Defend(_s)));
-        _end = Act(bar, "4 Encerrar", () => Apply(CombatRules.EndTurn(_s)));
-        _done = Act(bar, "Continuar", Finish);
-        _done.Visible = false;
+        const float y = 252;
+        var acts = new GridContainer { Columns = 2, Position = new Vector2(10, y + 4), Size = new Vector2(168, 40) };
+        acts.AddThemeConstantOverride("h_separation", 4);
+        acts.AddThemeConstantOverride("v_separation", 4);
+        panel.AddChild(acts);
+        _attack = Act(acts, "Golpear (1)", () => Apply(CombatRules.Attack(_s)));
+        _defend = Act(acts, "Defender (2)", () => Apply(CombatRules.Defend(_s)));
+        _end = Act(acts, "Encerrar (3)", () => Apply(CombatRules.EndTurn(_s)));
+        _shift = Act(acts, "Trocar (4)", () => Apply(CombatRules.Shift(_s)));
+        _done = Act(acts, "Continuar", Finish);
 
-        var logPanel = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
-        logPanel.Position = new Vector2(120, 76 + _s.Height * Cell + 32);
-        logPanel.Size = new Vector2(400, 58);
-        AddChild(logPanel);
-        _log = new GameLog(4, 30, fromTop: true) { Position = new Vector2(8, 4), Size = new Vector2(384, 50) };
-        logPanel.AddChild(_log);
-        _log.Add($"{_s.Enemy.Stats.Name} na sua frente. {_s.Enemy.Stats.Name} {CombatRules.IntentText(_s.EnemyIntent)}.");
+        SkillBar(panel, new Vector2(188, y));
+
+        _log = new GameLog(5, 30, fromTop: true) { Position = new Vector2(372, y), Size = new Vector2(196, 66) };
+        panel.AddChild(_log);
+        _log.Add($"{_s.Enemy.Stats.Name} {CombatRules.IntentText(_s.EnemyIntent)}.");
         Freeze(true);
         Refresh();
-        (_attack.Disabled ? _move : _attack).CallDeferred(Control.MethodName.GrabFocus);
+        _attack.CallDeferred(Control.MethodName.GrabFocus);
+
+        // a entrada: a janela abre do preto
+        var veil = ErasTheme.Place(this, new ColorRect { Color = ErasTheme.Ink, MouseFilter = MouseFilterEnum.Ignore });
+        var t = veil.CreateTween();
+        t.TweenProperty(veil, "modulate:a", 0.0, 0.5);
+        t.TweenCallback(Callable.From(veil.QueueFree));
     }
 
     public override void _ExitTree() => Freeze(false);
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventKey { Pressed: true, Echo: false } k)
-        {
-            Button? b = k.Keycode switch { Key.Key1 => _move, Key.Key2 => _attack, Key.Key3 => _defend, Key.Key4 => _end, _ => null };
-            if (k.Keycode == Key.Escape && _moving)
-            {
-                _moving = false;
-                Refresh();
-                GetViewport().SetInputAsHandled();
-            }
-            else if (b is { Visible: true, Disabled: false })
-            {
-                b.EmitSignal(BaseButton.SignalName.Pressed);
-                GetViewport().SetInputAsHandled();
-            }
+        if (e is not InputEventKey { Pressed: true, Echo: false } k)
             return;
-        }
-        if (!_moving)
+        Button? b = k.Keycode switch { Key.Key1 => _attack, Key.Key2 => _defend, Key.Key3 => _end, Key.Key4 => _shift, _ => null };
+        if (b is not { Visible: true, Disabled: false })
             return;
-        if (e is InputEventMouseMotion mm)
-        {
-            var g = ToGrid(mm.Position);
-            _cursor.Visible = g is { } p && _s.InGrid(p);
-            if (g is { } q)
-                _cursor.Position = CellPos(q);
-        }
-        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb && ToGrid(mb.Position) is { } to && _s.InGrid(to))
-        {
-            GetViewport().SetInputAsHandled();
-            _moving = false;
-            Apply(CombatRules.Move(_s, to));
-        }
+        b.EmitSignal(BaseButton.SignalName.Pressed);
+        GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Teste: joga a luta sozinho (chega perto, golpeia, encerra o turno) até acabar, e fecha.</summary>
+    /// <summary>Teste: joga a luta sozinho (golpeia até onde dá, defende com o que sobra) até acabar.</summary>
     public async void AutoPlay()
     {
         while (_s.Outcome == CombatOutcome.Ongoing)
         {
             await ToSignal(GetTree().CreateTimer(0.05), SceneTreeTimer.SignalName.Timeout);
-            if (_s.ActionsLeft > 0 && _s.Player.Pos.DistanceTo(_s.Enemy.Pos) > _s.Player.Stats.Range)
-            {
-                var p = _s.Player.Pos;
-                int dx = Math.Sign(_s.Enemy.Pos.X - p.X), dy = Math.Sign(_s.Enemy.Pos.Y - p.Y);
-                var to = p;
-                for (int i = 0; i < _s.Player.Stats.Move && to.DistanceTo(_s.Enemy.Pos) > _s.Player.Stats.Range; i++)
-                    to = dx != 0 && to.X + dx != _s.Enemy.Pos.X || dy == 0 ? new GridPos(to.X + dx, to.Y) : new GridPos(to.X, to.Y + dy);
-                Apply(CombatRules.Move(_s, to));
-            }
-            else if (!_attack.Disabled)
-                Apply(CombatRules.Attack(_s));
-            else
-                Apply(CombatRules.EndTurn(_s));
+            Apply(!_attack.Disabled ? CombatRules.Attack(_s) : !_defend.Disabled ? CombatRules.Defend(_s) : CombatRules.EndTurn(_s));
         }
         GD.Print($"ERAS luta {_s.Outcome} rodadas={_s.Round} vida={_s.Player.Hp}");
     }
@@ -179,34 +120,36 @@ public partial class CombatWindow : Control
     private void Refresh()
     {
         bool on = _s.Outcome == CombatOutcome.Ongoing;
-        _turn.Text = on ? $"Rodada {_s.Round} · sua vez · ações: {_s.ActionsLeft}/{_s.Rules.PlayerActions}"
-            : _s.Outcome == CombatOutcome.Cleansed ? $"{_s.Enemy.Stats.Name} foi limpo." : "Você caiu.";
-        _hpPlayer.Text = $"Você {_s.Player.Hp}/{_s.Player.Stats.MaxHp}{(_s.Player.Defending ? " · defendendo" : "")}";
-        _hpEnemy.Text = $"{_s.Enemy.Stats.Name} {_s.Enemy.Hp}/{_s.Enemy.Stats.MaxHp}{(_s.Enemy.Defending ? " · enroscado" : "")}";
-        _intent.Text = on ? $"Intenção: {_s.Enemy.Stats.Name} {CombatRules.IntentText(_s.EnemyIntent)}" : "";
-        foreach (var c in _cells)
-        {
-            var p = new GridPos((int)c.GetMeta("x"), (int)c.GetMeta("y"));
-            int d = _s.Player.Pos.DistanceTo(p);
-            bool reach = _moving && d > 0 && d <= _s.Player.Stats.Move && p != _s.Enemy.Pos;
-            bool inRange = _s.Enemy.Pos == p && _s.Player.Pos.DistanceTo(p) <= _s.Player.Stats.Range;
-            c.Color = reach ? new Color(ErasTheme.Gold, 0.28f) : inRange ? new Color(ErasTheme.Warn, 0.3f) : new Color(ErasTheme.Text, 0.07f);
-        }
-        _player.Position = SpritePos(_s.Player.Pos, _player);
-        _enemy.Position = SpritePos(_s.Enemy.Pos, _enemy);
-        _enemy.Visible = _s.Enemy.Hp > 0;
-        _move.Disabled = !on || _s.ActionsLeft < 1;
-        _move.Text = _moving ? "Esc: cancelar" : "1 Andar";
-        _attack.Disabled = !on || _s.ActionsLeft < 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn
-                           || _s.Player.Pos.DistanceTo(_s.Enemy.Pos) > _s.Player.Stats.Range;
-        _defend.Disabled = !on || _s.ActionsLeft < 1 || _s.Player.Defending;
-        _end.Disabled = !on;
-        _cursor.Visible &= _moving;
-        foreach (var b in new[] { _move, _attack, _defend, _end })
+        _turn.Text = on ? $"Rodada {_s.Round} · sua vez · ações {_s.ActionsLeft}/{_s.Rules.PlayerActions}"
+            : _s.Outcome == CombatOutcome.Cleansed ? $"{_s.Enemy.Stats.Name} foi limpo" : "Você caiu";
+        _field.Show(_s);
+        int cost = CombatRules.ShiftCost(_s.Rules, _s.Player.Stats, _s.ShiftsThisTurn);
+        _attack.Disabled = _s.ActionsLeft < 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || !CombatRules.CanStrikeFrom(_s.Player);
+        _defend.Disabled = _s.ActionsLeft < 1 || _s.Player.Defending;
+        _shift.Disabled = _s.ActionsLeft < cost;
+        _shift.TooltipText = $"Vai para {(_s.Player.Row == Row.Front ? "trás" : "a frente")}: {cost} ações";
+        foreach (var b in new[] { _attack, _defend, _end })
             b.Visible = on;
+        _shift.Visible = on && _station.AllowShift;
         _done.Visible = !on;
         if (!on)
             _done.CallDeferred(Control.MethodName.GrabFocus);
+        else if (GetViewport().GuiGetFocusOwner() is Button { Disabled: true })
+            _end.GrabFocus();
+    }
+
+    /// <summary>As 6 habilidades: a arma básica não traz nenhuma, e as do ancestral estão trancadas.</summary>
+    private void SkillBar(Control panel, Vector2 at)
+    {
+        const int slot = 28, gap = 2;
+        int weapon = _hud.SkillSlots - _hud.LockedSlots;
+        for (int i = 0; i < _hud.SkillSlots; i++)
+        {
+            bool locked = i >= weapon;
+            panel.AddChild(new TextureRect { Texture = _kit.Frame(_hud.SkillSlot, locked ? 1 : 0), Position = at + new Vector2(i * (slot + gap) - gap, 14), MouseFilter = MouseFilterEnum.Ignore });
+        }
+        Text(panel, at, 88, ErasTheme.Text, 9).Text = "Arma";
+        Text(panel, at + new Vector2(weapon * (slot + gap), 0), 88, ErasTheme.Text, 9).Text = "Ancestral";
     }
 
     public void Finish()
@@ -225,48 +168,23 @@ public partial class CombatWindow : Control
         QueueFree();
     }
 
-    private Vector2 CellPos(GridPos p) => _origin + new Vector2(p.X * Cell, p.Y * Cell);
-
-    private GridPos? ToGrid(Vector2 screen)
+    private static Label Text(Control parent, Vector2 pos, float width, Color color, int size)
     {
-        var local = (screen - _origin) / Cell;
-        return local.X < 0 || local.Y < 0 ? null : new GridPos((int)local.X, (int)local.Y);
-    }
-
-    private Vector2 SpritePos(GridPos p, TextureRect t)
-    {
-        var size = t.Texture?.GetSize() ?? new Vector2(Cell, Cell);
-        return CellPos(p) + new Vector2((Cell - size.X) / 2, Cell - size.Y - 2);
-    }
-
-    private TextureRect Sprite(string reference, int frame, bool flip)
-    {
-        var t = new TextureRect { Texture = _kit.Frame(reference, frame), FlipH = flip, MouseFilter = MouseFilterEnum.Ignore };
-        AddChild(t);
-        return t;
-    }
-
-    private Label Small(Vector2 pos, float width, Color color)
-    {
-        var l = new Label { Position = pos, Size = new Vector2(width, 11) };
-        l.AddThemeFontSizeOverride("font_size", 9);
+        var l = new Label { Position = pos, Size = new Vector2(width, 12), MouseFilter = MouseFilterEnum.Ignore };
+        l.AddThemeFontSizeOverride("font_size", size);
         l.AddThemeColorOverride("font_color", color);
+        parent.AddChild(l);
         return l;
     }
 
     private static Button Act(Container bar, string text, Action press)
     {
-        var b = new Button { Text = text, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        var b = new Button { Text = text, CustomMinimumSize = new Vector2(82, 18) };
         b.AddThemeFontSizeOverride("font_size", 9);
         b.Pressed += press;
         bar.AddChild(b);
         return b;
     }
 
-    private void Freeze(bool on)
-    {
-        GetTree().Paused = on;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
-        if (_jogo.Call("jogador").AsGodotObject() is CanvasItem p && IsInstanceValid(p))
-            p.Visible = !on;    // o tocado está na grade
-    }
+    private void Freeze(bool on) => GetTree().Paused = on;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
 }
