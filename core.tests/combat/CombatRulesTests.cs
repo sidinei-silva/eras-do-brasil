@@ -21,10 +21,10 @@ public class CombatRulesTests
     }
 
     [Fact]
-    public void Attack_Natural20_CriticoDobraOsDados()
+    public void Attack_Natural20_CriticoDobraODanoTotal()
     {
         var r = CombatRules.Attack(TestData.Fight(TestData.SeedWithFirstD20(20), e: Alvo));
-        Assert.Equal(2, r.Events[0].DamageDice.Length);
+        Assert.Equal(2 * (Assert.Single(r.Events[0].DamageDice) + 1), r.Events[0].Damage);
         Assert.Equal(Degree.CritSuccess, r.Events[0].Roll!.Degree);
     }
 

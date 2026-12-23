@@ -26,11 +26,11 @@ public readonly record struct DiceExpr(int Count, int Sides, int Bonus)
         return new DiceExpr(count, sides, bonus);
     }
 
-    /// <summary>Rola os dados (times vezes cada, para o crítico que dobra os dados) e soma o bônus uma vez.</summary>
-    public (int total, ImmutableArray<int> rolls, Rng next) Roll(Rng rng, int times = 1)
+    /// <summary>Rola os dados e soma o bônus.</summary>
+    public (int total, ImmutableArray<int> rolls, Rng next) Roll(Rng rng)
     {
         var rolls = ImmutableArray.CreateBuilder<int>();
-        for (int i = 0; i < Count * times; i++)
+        for (int i = 0; i < Count; i++)
         {
             var (v, n) = rng.Roll(Sides);
             rolls.Add(v);

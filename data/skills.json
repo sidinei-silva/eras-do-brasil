@@ -1,0 +1,5 @@
+[
+  { "Id": "empurrao", "Name": "Empurrão", "Ancestral": "inacio", "Slot": 1, "Tier": 1, "Cost": 2, "Kind": "Attack", "AttackBonus": 0, "Damage": "1d8+2", "Push": 2 },
+  { "Id": "contra_ataque", "Name": "Contra-ataque", "Ancestral": "inacio", "Slot": 2, "Tier": 1, "Cost": 1, "Kind": "Counter", "AttackBonus": 0, "Damage": "1d4", "Push": 0 },
+  { "Id": "golpe_certeiro", "Name": "Golpe Certeiro", "Ancestral": "inacio", "Slot": 3, "Tier": 1, "Cost": 3, "Kind": "Attack", "AttackBonus": 2, "Damage": "2d6", "Push": 0 }
+]

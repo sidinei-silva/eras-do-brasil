@@ -30,6 +30,14 @@ public class BalanceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void RunFights_ComAsHabilidadesDoInacio_AcabaAntesDoQueComORustico()
+    {
+        static CombatState Com(ulong seed) => TestData.Fight(seed, new GridPos(2, 2), new GridPos(6, 2), TestData.ComInacio, obstacles: new GridPos(4, 1));
+        Assert.True(Wins("com habilidades", Com, FightPolicy.Reader) >= Wins("rústico", Primeira, FightPolicy.Reader));
+        Assert.True(Simulation.RunFights(Com, Fights, FightPolicy.Reader).avgRounds < Simulation.RunFights(Primeira, Fights, FightPolicy.Reader).avgRounds);
+    }
+
+    [Fact]
     public void RunFights_ComPoucaVida_GanhaMenos() =>
         Assert.True(Wins("ferido", s => Primeira(s) is var f ? f with { Player = f.Player with { Hp = 8 } } : f, FightPolicy.Reader)
                     < Wins("cheio", Primeira, FightPolicy.Reader));

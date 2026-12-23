@@ -45,7 +45,7 @@ internal static class EnemyTurn
         if (e.Intent == Intent.Pounce && PounceLine(t.State, e) is var line && line.Contains(t[0].Pos))
         {
             t[i] = e with { Marked = [.. line], PouncedLast = true };
-            t.Say(new CombatEvent($"{e.Stats.Name} prepara o bote: saia das casas marcadas.", i));
+            t.Say(new CombatEvent($"{e.Stats.Name} arma o bote: saia das casas.", i));
             return;
         }
         t[i] = e with { PouncedLast = false };
@@ -62,7 +62,7 @@ internal static class EnemyTurn
         {
             var (damage, dice, rng) = e.Stats.Pounce!.Value.Roll(t.State.Rng);
             t.State = t.State with { Rng = rng };
-            t.Say(new CombatEvent($"O bote pega você. Dano {damage}.", i, 0, DamageDice: dice, Damage: damage));
+            t.Say(new CombatEvent($"O bote pega você. Dano {damage}.", i, 0, DamageDice: dice, Damage: damage, DieSides: e.Stats.Pounce!.Value.Sides));
             t.Hurt(0, damage);
         }
         else

@@ -1,6 +1,8 @@
 using Eras.Core.Combat;
 using Eras.Core.Content;
 using Eras.Core.Dice;
+using Eras.Core.Items;
+using Eras.Core.Skills;
 
 namespace Eras.Core.Tests;
 
@@ -8,6 +10,13 @@ namespace Eras.Core.Tests;
 internal static class TestData
 {
     public static readonly Rules Rules = Rules.FromJson(File.ReadAllText(Path.Combine(RepoRoot(), "data", "rules.json")));
+
+    public static readonly SkillBook Skills = SkillBook.FromJson(File.ReadAllText(Path.Combine(RepoRoot(), "data", "skills.json")));
+
+    public static readonly Weapon FacaoDoInacio = new("facao_do_inacio", "Facão do Inácio", new DiceExpr(1, 8, 0), 1, 1, 1, 1, "inacio", 1);
+
+    /// <summary>O tocado com a primeira arma de ancestral e as 3 habilidades dela.</summary>
+    public static readonly FighterStats ComInacio = Loadout.Empty.Equip(FacaoDoInacio).ToFighter(Rules, Skills, "tocado", "Tocado");
 
     public static readonly FighterStats Tocado = new("tocado", "Tocado", 28, 10, 1, new DiceExpr(1, 6, 1), 3, 0, 1);
 

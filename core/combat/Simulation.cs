@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Eras.Core.Skills;
 
 namespace Eras.Core.Combat;
 
@@ -33,6 +34,8 @@ public static class Simulation
     {
         if (s.ActionsLeft > 0)
         {
+            if (policy == FightPolicy.Reader && Respond(s) is { } skill)
+                return CombatRules.UseSkill(s, skill, Target(s));
             // a última ação responde à intenção; as outras golpeiam
             if (policy == FightPolicy.Reader && s.ActionsLeft == 1 && Dodge(s) is { } away)
                 return CombatRules.Move(s, away);
@@ -46,6 +49,25 @@ public static class Simulation
                 return CombatRules.Defend(s);
         }
         return CombatRules.EndTurn(s);
+    }
+
+    /// <summary>
+    /// A habilidade que responde à intenção, ou null. No começo do turno, colado e fora do bote: empurra quem vai golpear, e
+    /// dá o golpe mais caro em quem não vai. Na última ação, contra mais de um, prepara o contra-ataque.
+    /// </summary>
+    private static int? Respond(CombatState s)
+    {
+        var skills = s.Player.Stats.Skills;
+        var foe = s.Enemies[Target(s)];
+        if (skills.IsEmpty || s.Enemies.Any(e => e.Marked.Contains(s.Player.Pos)))
+            return null;
+        bool alone = s.Enemies.Count(e => e.Up) == 1;
+        Skill? pick = null;
+        if (s.ActionsLeft == s.Rules.PlayerActions && alone && foe.Pos.DistanceTo(s.Player.Pos) <= s.Player.Stats.Range)
+            pick = foe.Intent == Intent.Strike ? skills.FirstOrDefault(k => k.Push > 0) : skills.Where(k => k.Kind == SkillKind.Attack).MaxBy(k => k.Cost);
+        else if (s.ActionsLeft == 1 && !alone && s.Player.Counter == null)
+            pick = skills.FirstOrDefault(k => k.Kind == SkillKind.Counter);
+        return pick is null ? null : skills.IndexOf(pick);
     }
 
     /// <summary>O inimigo mais perto; empate, o mais ferido.</summary>

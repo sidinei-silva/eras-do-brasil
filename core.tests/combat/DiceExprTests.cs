@@ -17,9 +17,9 @@ public class DiceExprTests
     public void Parse_SemD_Recusa() => Assert.Throws<FormatException>(() => DiceExpr.Parse("6"));
 
     [Fact]
-    public void Roll_DuasVezes_RolaODobroDeDadosESomaOBonusUmaVez()
+    public void Roll_DoisDados_SomaOBonusUmaVez()
     {
-        var (total, rolls, next) = new DiceExpr(1, 6, 1).Roll(new Rng(7, 0), 2);
+        var (total, rolls, next) = new DiceExpr(2, 6, 1).Roll(new Rng(7, 0));
         Assert.Equal(2, rolls.Length);
         Assert.Equal(rolls.Sum() + 1, total);
         Assert.Equal(2UL, next.Counter);

@@ -36,7 +36,8 @@ public sealed class ContentReader
         var e = Entity("item", itemId);
         var s = e.GetProperty("fields").GetProperty("stats");
         return new Weapon(itemId, e.GetProperty("name").GetString()!, DiceExpr.Parse(s.GetProperty("dano").GetString()!),
-            RangeOf(s), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0));
+            RangeOf(s), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0),
+            s.TryGetProperty("ancestral", out var a) ? Bare(a.GetString()!) : "", Int(s, "tier", 0));
     }
 
     public Armor Armor(string itemId)

@@ -4,13 +4,15 @@ using System.Collections.Immutable;
 using System.Linq;
 using Eras.Core.Content;
 using Eras.Core.Dice;
+using Eras.Core.Skills;
 
 namespace Eras.Core.Combat;
 
 /// <summary>
 /// Combate em grade, um Pathfinder 2e modificado (decision:grade_no_combate). Turno por lado; o jogador tem 3 ações:
 /// andar (casas pelo peso; andar 1 casa é o Passo, que não provoca), golpear (no máximo 2 por turno, o 2º com −5),
-/// defender (Defesa +2 até o próximo turno dele) e encerrar. Golpe: d20 + acerto contra Defesa; o crítico dobra os dados.
+/// defender (Defesa +2 até o próximo turno dele) e encerrar. Golpe: d20 + acerto contra Defesa; o crítico dobra o dano total.
+/// Habilidade custa 1 a 3 ações; a de ataque conta como golpe.
 /// Flanco, cobertura, tiro colado e ataque de oportunidade entram na conta. Cada inimigo mostra a intenção e a cumpre.
 /// </summary>
 public static class CombatRules
@@ -110,6 +112,35 @@ public static class CombatRules
         return t.Done();
     }
 
+    /// <summary>Usa a habilidade do espaço <paramref name="index"/> (0 é o primeiro). O alvo só importa na de ataque.</summary>
+    public static CombatStep UseSkill(CombatState s, int index, int target = 0)
+    {
+        if (index < 0 || index >= s.Player.Stats.Skills.Length)
+            return Fail(s, "Sem habilidade nesse espaço.");
+        var skill = s.Player.Stats.Skills[index];
+        if (Refuse(s, skill.Cost) is { } no)
+            return no;
+        if (skill.Kind == SkillKind.Counter)
+        {
+            if (s.Player.Counter != null)
+                return Fail(s, "O contra-ataque já está preparado.");
+            var c = Spend(s, skill.Cost);
+            c[0] = c[0] with { Counter = skill };
+            c.Say(new CombatEvent("Contra-ataque preparado até o próximo turno.", 0));
+            return c.Done();
+        }
+        if (s.AttacksThisTurn >= s.Rules.MaxAttacksPerTurn)
+            return Fail(s, $"Só {s.Rules.MaxAttacksPerTurn} golpes por turno.");
+        if (target < 0 || target >= s.Enemies.Length || !s.Enemies[target].Up)
+            return Fail(s, "Escolha um inimigo.");
+        if (s.Player.Pos.DistanceTo(s.Enemies[target].Pos) > s.Player.Stats.Range)
+            return Fail(s, "Longe demais.");
+        var t = Spend(s, skill.Cost);
+        t.State = t.State with { AttacksThisTurn = s.AttacksThisTurn + 1 };
+        t.Strike(0, target + 1, s.AttacksThisTurn, $"usa {skill.Name}", skill: skill);
+        return t.Done();
+    }
+
     public static CombatStep Defend(CombatState s)
     {
         if (Refuse(s, 1) is { } no)
@@ -135,7 +166,7 @@ public static class CombatRules
             return t.Done();
         t.State = WithIntents(t.State with
         {
-            Player = t.State.Player with { Defending = false, ReactionUsed = false },
+            Player = t.State.Player with { Defending = false, ReactionUsed = false, Counter = null },
             ActionsLeft = s.Rules.PlayerActions, AttacksThisTurn = 0, Round = s.Round + 1
         });
         foreach (var e in t.State.Enemies.Where(e => e.Up))
@@ -159,7 +190,7 @@ public static class CombatRules
     {
         if (s.Outcome != CombatOutcome.Ongoing)
             return Fail(s, "A luta acabou.");
-        return s.ActionsLeft < cost ? Fail(s, "Sem ações neste turno.") : null;
+        return s.ActionsLeft < cost ? Fail(s, s.ActionsLeft == 0 ? "Sem ações neste turno." : $"Precisa de {cost} ações.") : null;
     }
 
     private static CombatStep Fail(CombatState s, string line) => new(s, false, [new CombatEvent(line)]);
