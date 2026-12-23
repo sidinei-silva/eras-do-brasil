@@ -172,7 +172,7 @@ public partial class InventoryWindow : Control
             return;
         bool on = _play.IsEquipped(_selected);
         string item = _selected;
-        var b = new Button { Text = on ? "Tirar (Enter)" : "Equipar (Enter)", Position = new Vector2(282, 252), FocusMode = FocusModeEnum.None };
+        var b = new Button { Text = on ? "Tirar (Enter)" : "Equipar (Enter)", Position = new Vector2(282, 255), FocusMode = FocusModeEnum.None };
         b.AddThemeFontSizeOverride("font_size", 9);
         b.Pressed += () => Equip(item, !on);
         _content.AddChild(b);

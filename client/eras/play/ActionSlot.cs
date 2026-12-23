@@ -15,7 +15,7 @@ public partial class ActionSlot : Control
     private readonly Texture2D? _frame, _icon;
     private readonly string _key;
     private readonly int _cost;
-    private bool _hover, _disabled;
+    private bool _hover, _disabled, _active;
 
     public event Action? Pressed;
 
@@ -37,6 +37,16 @@ public partial class ActionSlot : Control
         set
         {
             _disabled = value;
+            QueueRedraw();
+        }
+    }
+
+    /// <summary>Já está valendo (o contra-ataque preparado): moldura dourada, mesmo apagado.</summary>
+    public bool Active
+    {
+        set
+        {
+            _active = value;
             QueueRedraw();
         }
     }
@@ -70,7 +80,7 @@ public partial class ActionSlot : Control
             DrawTexture(_frame, Vector2.Zero, ink);
         if (_icon != null)
             DrawTexture(_icon, ((new Vector2(Slot, Slot) - _icon.GetSize()) / 2).Floor(), ink);
-        if (_hover && !_disabled)
+        if (_active || _hover && !_disabled)
             DrawRect(new Rect2(-0.5f, -0.5f, Slot + 1, Slot + 1), ErasTheme.Gold, false, 1);
         float x = Slot / 2f - (_cost - 1) * 4;
         for (int i = 0; i < _cost; i++)

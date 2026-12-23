@@ -5,7 +5,7 @@
   "DomMax": "$dom_max",
   "Weapon": "$arma_equipada",
   "Armor": "$armadura_equipada",
-  "Items": ["galho", "pedra", "fibra", "facao_rustico", "gibao_de_couro"],
+  "Items": ["galho", "pedra", "fibra", "facao_rustico", "facao_do_inacio", "gibao_de_couro"],
   "ItemVarPrefix": "$item_",
   "IconPrefix": "asset:icone_",
   "BagSlots": 18,

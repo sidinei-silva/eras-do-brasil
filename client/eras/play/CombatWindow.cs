@@ -6,14 +6,14 @@ using System.Threading.Tasks;
 using Eras.Client.Hud;
 using Eras.Core.Combat;
 using Eras.Core.Dice;
+using Eras.Core.Skills;
 using Godot;
 
 namespace Eras.Client.Play;
 
 /// <summary>
 /// A luta na tela toda (decision:combate_em_janela, decision:grade_no_combate): o campo em grade à esquerda, o painel do
-/// d20 à direita e, embaixo, uma barra só: golpear, defender, encerrar o turno e desfazer. As habilidades da arma e do
-/// ancestral entram nela quando existirem. Cada ação passa pelo core e volta como uma
+/// d20 à direita e, embaixo, uma barra só: golpear, defender, as habilidades da arma, encerrar o turno e desfazer. Cada ação passa pelo core e volta como uma
 /// lista de acontecimentos, mostrados um a um: o dado gira antes de o golpe valer.
 /// </summary>
 public partial class CombatWindow : Control
@@ -33,8 +33,10 @@ public partial class CombatWindow : Control
     private Label _turn = null!, _you = null!, _hint = null!;
     private GameLog _log = null!;
     private ActionSlot _attack = null!, _defend = null!;
+    private readonly List<ActionSlot> _skills = [];
     private Button _end = null!, _back = null!;
     private Control _left = null!;
+    private int _shown;   // as ações acesas: gastam no começo da animação
     private bool _busy, _over, _hurry, _enemyTurn;
 
     public CombatWindow(Node jogo, PlayState play, CombatStation station, UiKit kit, HudConfig hud, Action<string> log)
@@ -78,7 +80,7 @@ public partial class CombatWindow : Control
         _left.Draw += () =>
         {
             for (int i = 0; i < _s.Rules.PlayerActions; i++)
-                ActionSlot.Diamond(_left, new Vector2(i * 9, 0), i < _s.ActionsLeft ? ErasTheme.Gold : ErasTheme.Dim, i < _s.ActionsLeft);
+                ActionSlot.Diamond(_left, new Vector2(i * 9, 0), i < _shown ? ErasTheme.Gold : ErasTheme.Dim, i < _shown);
         };
         AddChild(_left);
         const int barY = BottomY + 26;
@@ -87,6 +89,14 @@ public partial class CombatWindow : Control
         _defend = Slot(116, barY, _kit.Frame(_hud.DefendIcon), "2", () => Do(CombatRules.Defend(_s)),
             $"Defender · 1 ação · Defesa +{_s.Rules.DefendBonus} até o próximo turno");
         AddChild(new ColorRect { Color = ErasTheme.Border, Position = new Vector2(257, barY - 12), Size = new Vector2(1, 46), MouseFilter = MouseFilterEnum.Ignore });
+        if (_s.Player.Stats.Skills.Length > 0)
+            AddChild(new ColorRect { Color = ErasTheme.Border, Position = new Vector2(152, barY - 12), Size = new Vector2(1, 46), MouseFilter = MouseFilterEnum.Ignore });
+        for (int i = 0; i < _s.Player.Stats.Skills.Length; i++)
+        {
+            int index = i;
+            var skill = _s.Player.Stats.Skills[i];
+            _skills.Add(Slot(160 + i * 32, barY, _kit.Frame(_hud.IconPrefix + skill.Id), (i + 3).ToString(), () => UseSkill(index), Help(skill), skill.Cost));
+        }
         _end = Act(new Rect2(264, barY, 78, 28), "Encerrar turno", "E", ErasTheme.Gold, () => Do(CombatRules.EndTurn(_s)));
         _back = Act(new Rect2(346, barY, 46, 28), "Desfazer", "Z", ErasTheme.Text, Undo);
         _hint = Text(new Vector2(8, BottomY + 67), 390, ErasTheme.Gold, 9);
@@ -123,6 +133,7 @@ public partial class CombatWindow : Control
         {
             case Key.Key1: _attack.Press(); break;
             case Key.Key2: _defend.Press(); break;
+            case >= Key.Key3 and <= Key.Key5 when k.Keycode - Key.Key3 < _skills.Count: _skills[(int)(k.Keycode - Key.Key3)].Press(); break;
             case Key.E when !_end.Disabled: _end.EmitSignal(BaseButton.SignalName.Pressed); break;
             case Key.Z when !_back.Disabled: _back.EmitSignal(BaseButton.SignalName.Pressed); break;
             default: return;
@@ -167,12 +178,36 @@ public partial class CombatWindow : Control
         await Run(CombatRules.Attack(_s, enemy));
     }
 
+    /// <summary>Usa a habilidade; a de ataque vai no inimigo mais perto e, se der, anda até ele antes.</summary>
+    private async void UseSkill(int index)
+    {
+        if (_busy)
+            return;
+        var skill = _s.Player.Stats.Skills[index];
+        int enemy = Nearest();
+        if (skill.Kind == SkillKind.Attack && ApproachTo(enemy, skill.Cost) is { } step)
+        {
+            await Run(CombatRules.Move(_s, step.to));
+            if (_s.Outcome != CombatOutcome.Ongoing)
+                return;
+        }
+        await Run(CombatRules.UseSkill(_s, index, enemy));
+    }
+
+    private string Help(Skill skill)
+    {
+        var damage = skill.Damage with { Bonus = skill.Damage.Bonus + (skill.Kind == SkillKind.Attack ? _s.Player.Stats.ForcaBruta : 0) };
+        string head = $"{skill.Name} · {skill.Cost} {(skill.Cost == 1 ? "ação" : "ações")} · ";
+        return head + (skill.Kind == SkillKind.Counter ? $"o 1º que errar você de perto leva {damage}"
+            : $"dano {damage}" + (skill.AttackBonus > 0 ? $" · acerto +{skill.AttackBonus}" : "") + (skill.Push > 0 ? $" · empurra {skill.Push} casas" : ""));
+    }
+
     /// <summary>A casa mais perto de onde o golpe alcança; null se já alcança ou se não dá.</summary>
-    private (GridPos to, int steps)? ApproachTo(int enemy)
+    private (GridPos to, int steps)? ApproachTo(int enemy, int cost = 1)
     {
         var goal = _s.Enemies[enemy].Pos;
         int range = _s.Player.Stats.Range;
-        if (goal.DistanceTo(_s.Player.Pos) <= range || _s.ActionsLeft < 2 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn)
+        if (goal.DistanceTo(_s.Player.Pos) <= range || _s.ActionsLeft < cost + 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn)
             return null;
         var cells = CombatRules.Reachable(_s).Where(c => c.Key.DistanceTo(goal) <= range)
             .OrderBy(c => c.Value).ThenBy(c => Math.Abs(c.Key.Y - goal.Y)).ToList();
@@ -256,6 +291,8 @@ public partial class CombatWindow : Control
         _enemyTurn = step.State.Round != _s.Round || step.State.Outcome == CombatOutcome.Fallen;
         if (_enemyTurn)
             _turn.Text = $"Rodada {_s.Round} · vez dos inimigos";
+        _shown = _enemyTurn ? 0 : step.State.ActionsLeft;
+        _left.QueueRedraw();
         foreach (var e in step.Events)
         {
             await Show(e);
@@ -285,15 +322,15 @@ public partial class CombatWindow : Control
                 await Wait(0.45);
             return;
         }
-        string actor = e.Actor == 0 ? "Seu golpe" : NameOf(e.Actor);
+        string actor = e.Actor == 0 ? e.Skill ?? "Seu golpe" : NameOf(e.Actor);
         if (e.Roll != null)
             await _roll.ShowAttack(actor, e.Roll, againstYou: e.Victim == 0);
         else
-            _roll.Clear("Bote: não rola acerto");
+            _roll.Idle(e.Skill is { } skill ? $"{skill}: sem teste" : "Bote: não rola acerto");
         _field[e.Actor].Lunge(CombatField.At(e.Victim == 0 ? _s.Player.Pos : _s.Enemies[e.Victim - 1].Pos));
         if (e.Damage > 0)
         {
-            _roll.ShowDamage(e.DamageDice, e.Damage);
+            _roll.ShowDamage(e.DamageDice, e.Damage, e.DieSides, e.Roll?.Degree == Degree.CritSuccess);
             _field[e.Victim].Hit(e.Damage);
             ShowLife(_field[0].Hp);
         }
@@ -317,6 +354,7 @@ public partial class CombatWindow : Control
         bool on = _s.Outcome == CombatOutcome.Ongoing;
         _turn.Text = on ? $"Rodada {_s.Round} · sua vez" : "Fim da luta";
         _field.Sync(_s, on);
+        _shown = _s.ActionsLeft;
         _left.QueueRedraw();
         ShowLife(_s.Player.Hp);
         Buttons();
@@ -345,6 +383,16 @@ public partial class CombatWindow : Control
         _attack.Disabled = !open || _s.ActionsLeft < 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || near < 0
             || _s.Enemies[near].Pos.DistanceTo(_s.Player.Pos) > _s.Player.Stats.Range && ApproachTo(near) is null;
         _defend.Disabled = !open || _s.ActionsLeft < 1 || _s.Player.Defending;
+        for (int i = 0; i < _skills.Count; i++)
+        {
+            var skill = _s.Player.Stats.Skills[i];
+            bool attack = skill.Kind == SkillKind.Attack;
+            _skills[i].Active = !attack && _s.Player.Counter != null;
+            _skills[i].Disabled = !open || _s.ActionsLeft < skill.Cost || (attack
+                ? _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || near < 0
+                    || _s.Enemies[near].Pos.DistanceTo(_s.Player.Pos) > _s.Player.Stats.Range && ApproachTo(near, skill.Cost) is null
+                : _s.Player.Counter != null);
+        }
         _end.Disabled = !open;
         _back.Disabled = !open || _undo.Count == 0;
     }
@@ -406,9 +454,9 @@ public partial class CombatWindow : Control
         return l;
     }
 
-    private ActionSlot Slot(float x, float y, Texture2D? icon, string key, Action press, string help)
+    private ActionSlot Slot(float x, float y, Texture2D? icon, string key, Action press, string help, int cost = 1)
     {
-        var slot = new ActionSlot(_kit.Frame(_hud.SkillSlot), icon, key, 1) { Position = new Vector2(x, y) };
+        var slot = new ActionSlot(_kit.Frame(_hud.SkillSlot), icon, key, cost) { Position = new Vector2(x, y) };
         slot.Pressed += press;
         slot.Hovered += on =>
         {
