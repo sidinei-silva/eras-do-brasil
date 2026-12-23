@@ -912,3 +912,15 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     (US$ 1,41). O contorno da fogueira foi trocado depois, pela cor que ele indicou, sem nova passada.
   - **Ambiente:** Jogar da IDE de volta, com um Godot 4.7.2 só dela (problema 017).
   - **Falta:** arte de luta do tocado (parado de lado, facão na mão, golpe); jogar do começo ao fim (E7).
+- 23/12/2026 — **E6, terceira volta: uma barra só, Personagem e mochila, e o equipamento no corpo.**
+  - **Habilidades:** os chats confirmam 3 da arma e 3 de ancestral. O facão é a arma básica e não traz nenhuma. O Sidinei
+    aprovou deixar assim e adiantar a arma de ancestral T1 para logo depois da primeira luta (falta desenhar).
+  - **Barra da luta:** ícone, tecla e custo em losangos (Golpear, Defender), mais Encerrar turno (E) e Desfazer (Z). Saíram
+    os seis espaços vazios. As habilidades entram entre o Defender e o Encerrar.
+  - **Personagem e mochila (I):** peças equipadas, vida, Defesa, dano, atributos, itens com descrição, equipar e tirar. O
+    gibão agora vale: Vigor +1, vida +4. 85 testes.
+  - **O equipamento aparece** (`decision:equipamento_sempre_visivel`): cada peça é uma camada com os 18 quadros do corpo
+    (`asset:vestido_<item>`). Vale no mapa, na luta, na sombra e na tela Personagem.
+  - **Diretor de arte:** telas aprovadas na 2ª passada; gibão e escudo na 1ª. O facão voltou duas vezes: na 2ª, só pela
+    ponta de costas, corrigida como ele pediu, sem nova passada.
+  - **Falta:** pose e animação de golpe; telas Habilidades, Ancestrais e Missões; retrato e botões no HUD do mapa; E7.
