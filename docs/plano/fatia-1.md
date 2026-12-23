@@ -938,3 +938,14 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   - **Falta:** receber a arma (s5 e s6), as outras duas armas, o ancestral aparecendo no golpe, as telas e E7.
   - **Grade:** o Sidinei achou a casa de 48 px grande. Agora são 11×6 casas de 40 px; a pedra ocupa 2. A simulação quase não
     mudou: quem lê a intenção ganha 98,9% com o rústico e 99,8% com as habilidades.
+- 23/12/2026 — **Criação de personagem e E7: a Travessia jogada do começo ao fim.**
+  - **"E quem é você?"** entre o Novo jogo e o acordar: nome, pele, camisa, lenço e calça, por troca de cores sobre o boneco.
+    Vale no mapa, na luta e na mochila, e na mão que segura a arma. O segundo corpo e o cabelo ficam para o refino da arte.
+  - **A prova joga sozinha** (`tools/prova/fatia1.sh`, roteiro em `client/eras/Walkthrough.cs`): aperta teclas da abertura à
+    névoa, salva, volta ao título e continua. Só a luta usa a jogada automática. Passou em velocidade normal pelo Jogar da
+    IDE e no exportado para Linux, com 48 conferências cada.
+  - **O que ela achou, já corrigido:** a seta para cima acionava quem estava perto (problema 018 da IDE); a vitória só valia
+    pisando numa área pequena; dava para coletar sem fechar o s1; as notas de design apareciam no título das missões; uma
+    caixa a mais antes da janela do Mestre Nonato; a mochila não tinha setas.
+  - **Falta:** o vídeo e o documento da prova (E8), fechar (E9). Antes, duas pesquisas pedidas pelo Sidinei: MMORPG ou coop,
+    e web sem C#.
