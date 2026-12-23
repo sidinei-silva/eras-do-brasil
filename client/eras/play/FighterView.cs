@@ -15,7 +15,7 @@ public partial class FighterView : Control
 
     private readonly UiKit _kit;
     private readonly string _sprite;
-    private readonly string[] _worn;
+    private readonly Outfit _worn;
     private readonly int[] _frames;
     private readonly bool _enemy;
     private TextureRect _art = null!;
@@ -26,13 +26,13 @@ public partial class FighterView : Control
     private int _hp, _max;
     private double _clock;
 
-    public FighterView(UiKit kit, string sprite, int[] frames, bool enemy, string[]? worn = null)
+    public FighterView(UiKit kit, string sprite, int[] frames, bool enemy, Outfit? worn = null)
     {
         _kit = kit;
         _sprite = sprite;
         _frames = frames;
         _enemy = enemy;
-        _worn = worn ?? [];
+        _worn = worn ?? Outfit.None;
     }
 
     public override void _Ready()

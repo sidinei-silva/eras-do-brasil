@@ -20,7 +20,7 @@ public partial class CombatField : Control
 
     private readonly CombatStation _station;
     private readonly UiKit _kit;
-    private readonly string[] _worn;
+    private readonly Outfit _worn;
     private readonly List<FighterView> _views = [];
     private Control _marks = null!;
     private CombatState? _s;
@@ -31,7 +31,7 @@ public partial class CombatField : Control
     public event Action<GridPos>? Clicked;
     public event Action<GridPos?>? Hovered;
 
-    public CombatField(CombatStation station, UiKit kit, Field field, string[] worn)
+    public CombatField(CombatStation station, UiKit kit, Field field, Outfit worn)
     {
         _station = station;
         _kit = kit;

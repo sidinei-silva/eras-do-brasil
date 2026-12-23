@@ -38,17 +38,15 @@ public sealed class UiKit
     }
 
     /// <summary>
-    /// Um quadro do corpo com as camadas de equipamento por cima (decision:equipamento_sempre_visivel). As folhas têm os
-    /// mesmos quadros; camada sem arte é pulada.
+    /// Um quadro do corpo com as cores e as camadas de equipamento da roupa. As folhas têm os mesmos quadros; camada sem
+    /// arte é pulada.
     /// </summary>
-    public Texture2D? Dressed(string body, string[] worn, int index)
+    public Texture2D? Dressed(string body, Outfit outfit, int index)
     {
-        if (worn.Length == 0)
-            return Frame(body, index);
-        var key = body + "+" + string.Join("+", worn);
+        var key = body + "+" + outfit.Key;
         if (!_dressed.TryGetValue(key, out var frames))
         {
-            var atlas = DressedSheet(body, worn);
+            var atlas = DressedSheet(body, outfit);
             frames = atlas == null ? [] : Cut(atlas, Read(body)!.Rects);
             _dressed[key] = frames;
         }
@@ -56,14 +54,21 @@ public sealed class UiKit
     }
 
     /// <summary>A folha inteira do corpo vestido, ou null se o corpo não tiver folha.</summary>
-    public Texture2D? DressedSheet(string body, string[] worn)
+    public Texture2D? DressedSheet(string body, Outfit outfit)
     {
         if (Read(body) is not { } b)
             return null;
         var img = (Image)b.Image.Duplicate();
-        foreach (var w in worn)
-            if (Read(w) is { } layer && layer.Image.GetSize() == img.GetSize())
-                img.BlendRect(layer.Image, new Rect2I(Vector2I.Zero, img.GetSize()), Vector2I.Zero);
+        int height = b.Rects.Count > 0 ? (int)b.Rects[0].Size.Y : img.GetHeight();
+        outfit.Paint(img, gear: false, height);
+        foreach (var w in outfit.Layers)
+        {
+            if (Read(w) is not { } layer || layer.Image.GetSize() != img.GetSize())
+                continue;
+            var over = (Image)layer.Image.Duplicate();
+            outfit.Paint(over, gear: true, height);
+            img.BlendRect(over, new Rect2I(Vector2I.Zero, img.GetSize()), Vector2I.Zero);
+        }
         return ImageTexture.CreateFromImage(img);
     }
 

@@ -8,11 +8,12 @@ namespace Eras.Client.Hud;
 
 /// <summary>
 /// Personagem e mochila (tecla I): à esquerda o boneco vestido, as peças equipadas e os números que saem delas; à direita
-/// os itens, com a descrição do escolhido e o botão de equipar. Trava o mapa enquanto está aberta; I ou Esc fecham.
+/// os itens, com a descrição do escolhido e o botão de equipar. Trava o mapa enquanto está aberta; as setas escolhem, Enter equipa,
+/// I ou Esc fecham.
 /// </summary>
 public partial class InventoryWindow : Control
 {
-    private const int Slot = 28;
+    private const int Slot = 28, BagColumns = 6;
     private const int IdleFrame = 0;   // o corpo parado, de frente
 
     private readonly PlayState _play;
@@ -52,11 +53,26 @@ public partial class InventoryWindow : Control
             return;
         if (k.Keycode is Key.I or Key.Escape)
             QueueFree();
+        else if (k.Keycode is Key.Left or Key.Right or Key.Up or Key.Down)
+            Move(k.Keycode switch { Key.Left => -1, Key.Right => 1, Key.Up => -BagColumns, _ => BagColumns });
         else if (k.Keycode is Key.Enter && CanEquip(_selected))
             Equip(_selected, !_play.IsEquipped(_selected));
         else
             return;
         GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>As setas andam pelos itens da mochila, dando a volta; de uma peça equipada, vão para o primeiro.</summary>
+    private void Move(int step)
+    {
+        var ids = Bag().Select(i => i.id).ToList();
+        if (ids.Count == 0)
+            return;
+        int at = ids.IndexOf(_selected);
+        if (at >= 0 && Mathf.Abs(step) > 1 && (at + step < 0 || at + step >= ids.Count))
+            return;   // não há linha acima ou abaixo
+        _selected = ids[at < 0 ? 0 : Mathf.PosMod(at + step, ids.Count)];
+        Rebuild();
     }
 
     /// <summary>O que está na mochila: o que se carrega, menos a unidade equipada.</summary>
@@ -86,7 +102,7 @@ public partial class InventoryWindow : Control
     {
         foreach (var c in _content.GetChildren())
             c.QueueFree();
-        Text(16, 10, 160, "Personagem", ErasTheme.Gold, 12);
+        Text(16, 10, 240, _play.Name == "" ? "Personagem" : _play.Name, ErasTheme.Gold, 12);
         Text(282, 10, 100, "Mochila", ErasTheme.Gold, 12);
         Text(375, 11, 100, "Fechar (Esc)", ErasTheme.Dim, 9).HorizontalAlignment = HorizontalAlignment.Right;
         Line(268, 12, 1, 266);
@@ -144,7 +160,7 @@ public partial class InventoryWindow : Control
 
     private void Items()
     {
-        const int cols = 6, step = 33;
+        const int cols = BagColumns, step = 33;
         var items = Bag().ToList();
         for (int i = 0; i < _cfg.BagSlots; i++)
         {

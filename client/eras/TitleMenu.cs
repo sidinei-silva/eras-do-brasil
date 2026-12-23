@@ -9,21 +9,23 @@ namespace Eras.Client;
 /// <summary>
 /// O menu inicial do Eras (o título próprio, no lugar do título do jogo da IDE): fundo da abertura parado e escurecido,
 /// nome do jogo e os botões Novo jogo, Continuar (só com jogo salvo), Carregar, Opções e Sair. Teclado e mouse.
-/// Começar e carregar passam pela ponte Jogo (novo_jogo, carregar); a partida é do jogo da IDE.
+/// Novo jogo abre a criação de personagem; carregar passa pela ponte Jogo. A partida é do jogo da IDE.
 /// </summary>
 public partial class TitleMenu : Control
 {
     private readonly Node _jogo;
     private readonly OpeningConfig _cfg;
     private readonly Texture2D? _background;
+    private readonly Action _newGame;
     private VBoxContainer _main = null!;
     private Control? _sub;
 
-    public TitleMenu(Node jogo, OpeningConfig cfg, Texture2D? background)
+    public TitleMenu(Node jogo, OpeningConfig cfg, Texture2D? background, Action newGame)
     {
         _jogo = jogo;
         _cfg = cfg;
         _background = background;
+        _newGame = newGame;
     }
 
     public override void _Ready()
@@ -53,7 +55,7 @@ public partial class TitleMenu : Control
         title.AddThemeColorOverride("font_color", ErasTheme.Gold);
         _main.AddChild(title);
         _main.AddChild(new Control { CustomMinimumSize = new Vector2(0, 10) });
-        var novo = Btn(_main, "Novo jogo", () => Start(() => _jogo.Call("novo_jogo")));
+        var novo = Btn(_main, "Novo jogo", () => Start(_newGame));
         var saves = (Array)_jogo.Call("jogos_salvos");
         if (saves.Count > 0)
         {

@@ -65,8 +65,30 @@ public sealed class PlayState
 
     public Loadout Loadout => new(Weapon == "" ? null : Content.Weapon(Weapon), Armor == "" ? null : Content.Armor(Armor));
 
-    /// <summary>As camadas vestidas, de baixo para cima (decision:equipamento_sempre_visivel): armadura, depois arma.</summary>
-    public string[] Worn => [.. new[] { Armor, Weapon }.Where(id => id != "").Select(id => _hud.WornPrefix + id)];
+    public LookConfig Look { get; } = LookConfig.Load();
+
+    /// <summary>O nome dado na criação ("" em jogo salvo antes dela).</summary>
+    public string Name => _jogo.Call("variavel", Look.NameVar).AsString();
+
+    /// <summary>As cores escolhidas e as camadas vestidas: armadura, depois arma.</summary>
+    public Outfit Worn => new([.. new[] { Armor, Weapon }.Where(id => id != "").Select(id => _hud.WornPrefix + id)], Look,
+        [.. Look.Parts.Select(Pick)]);
+
+    /// <summary>A opção escolhida da parte. Jogo salvo sem a variável, ou com opção que saiu, fica com a da arte.</summary>
+    private int Pick(LookPart part)
+    {
+        var v = _jogo.Call("variavel", part.Var);
+        int i = v.VariantType is Variant.Type.Int or Variant.Type.Float ? v.AsInt32() : part.Default;
+        return i >= 0 && i < part.Options.Length ? i : part.Default;
+    }
+
+    /// <summary>Grava o que saiu da criação de personagem.</summary>
+    public void SetLook(string name, int[] picks)
+    {
+        _jogo.Call("mudar_variavel", Look.NameVar, name);
+        for (int i = 0; i < picks.Length; i++)
+            _jogo.Call("mudar_variavel", Look.Parts[i].Var, picks[i]);
+    }
 
     /// <summary>Põe ou tira a peça da mão ou do corpo, e acerta a vida máxima. Vida cheia continua cheia.</summary>
     public void Equip(string item, bool on)

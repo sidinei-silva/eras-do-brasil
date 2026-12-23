@@ -1,0 +1,45 @@
+{
+  "NameVar": "$nome",
+  "NameMax": 14,
+  "Question": "E quem é você?",
+  "Names": ["Benedito", "Severino", "Raimundo", "Cícero", "Josefa", "Francisca", "Antônia", "Sebastiana"],
+  "Views": [0, 12, 6],
+  "Parts": [
+    {
+      "Name": "Pele", "Var": "$pele", "Default": 2,
+      "Swaps": [
+        { "From": ["A9744F", "8C5236"], "To": [0, 1], "MinY": 19, "MaxY": 63, "OnGear": true },
+        { "From": ["A8703E", "A8683F", "8F5E42", "7E3C28", "8A4228"], "To": [0, 0, 1, 2, 2], "MinY": 21, "MaxY": 48 },
+        { "From": ["A8703E", "A8683F", "8F5E42"], "To": [0, 0, 1], "MinY": 49, "MaxY": 63 },
+        { "From": ["26262F"], "To": [3], "MinY": 21, "MaxY": 24 },
+        { "From": ["5A3426"], "To": [4], "MinY": 23, "MaxY": 28 }
+      ],
+      "Options": [
+        ["D39A6C", "BC8A62", "8F5E42", "26262F", "5A3426"],
+        ["BC8A62", "A9744F", "8C5236", "26262F", "5A3426"],
+        [],
+        ["8F5E42", "5C3F35", "3D261C", "120E0C", "4A2226"],
+        ["5E4636", "5A3426", "3D261C", "120E0C", "2A1814"]
+      ],
+      "Swatches": ["D39A6C", "BC8A62", "A9744F", "8F5E42", "5E4636"]
+    },
+    {
+      "Name": "Camisa", "Var": "$camisa", "Default": 0,
+      "Swaps": [{ "From": ["E0D5B5", "C1B49A"], "To": [0, 1], "MinY": 24, "MaxY": 46 }],
+      "Options": [[], ["6E92BE", "44609E"], ["86AFA0", "5B847C"], ["B56A3A", "8A4228"]],
+      "Swatches": ["E0D5B5", "6E92BE", "86AFA0", "B56A3A"]
+    },
+    {
+      "Name": "Lenço", "Var": "$lenco", "Default": 0,
+      "Swaps": [{ "From": ["9B323B", "6E1C22"], "To": [0, 1], "MinY": 25, "MaxY": 33 }],
+      "Options": [[], ["F2C14E", "E0782E"], ["3D7A3C", "3B4238"]],
+      "Swatches": ["9B323B", "F2C14E", "3D7A3C"]
+    },
+    {
+      "Name": "Calça", "Var": "$calca", "Default": 0,
+      "Swaps": [{ "From": ["44609E", "2E3A72"], "To": [0, 1], "MinY": 34, "MaxY": 63 }],
+      "Options": [[], ["85614A", "5C3F35"], ["69705A", "3B4238"], ["4B4A55", "26262F"]],
+      "Swatches": ["44609E", "85614A", "69705A", "4B4A55"]
+    }
+  ]
+}

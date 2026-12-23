@@ -6,7 +6,7 @@ namespace Eras.Client.Play;
 
 /// <summary>
 /// Veste o tocado no mapa (decision:equipamento_sempre_visivel): troca a folha dos quadros que o player da IDE montou pela
-/// do corpo com a armadura e a arma. A sombra usa os mesmos quadros e muda junto.
+/// do corpo com as cores da criação, a armadura e a arma. A sombra usa os mesmos quadros e muda junto.
 /// </summary>
 public partial class MapLook : Node
 {
@@ -31,7 +31,7 @@ public partial class MapLook : Node
         if (_jogo.Call("jogador").AsGodotObject() is not Node2D player)
             return;
         var worn = _play.Worn;
-        var key = string.Join("+", worn);
+        var key = worn.Key;
         if (player.GetInstanceId() == _on && key == _wearing)
             return;
         foreach (var child in player.GetChildren())
