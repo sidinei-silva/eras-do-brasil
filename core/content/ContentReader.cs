@@ -39,6 +39,12 @@ public sealed class ContentReader
             RangeOf(s), Int(s, "custo_golpe", 1), Int(s, "forca_bruta", 0), Int(s, "bonus_item", 0));
     }
 
+    public Armor Armor(string itemId)
+    {
+        var e = Entity("item", itemId);
+        return new Armor(itemId, e.GetProperty("name").GetString()!, Int(e.GetProperty("fields").GetProperty("stats"), "vigor", 0));
+    }
+
     public FighterStats Enemy(string enemyId)
     {
         var e = Entity("enemy", enemyId);

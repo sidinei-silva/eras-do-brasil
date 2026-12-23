@@ -18,6 +18,15 @@ public class LoadoutTests
     }
 
     [Fact]
+    public void ToFighter_ComOGibao_VigorAumentaAVida()
+    {
+        var f = Loadout.Empty.Equip(new Armor("gibao_de_couro", "Gibão de couro", 1)).ToFighter(TestData.Rules, "tocado", "Tocado");
+        Assert.Equal(32, f.MaxHp);
+        Assert.Equal(10, f.Defense);
+        Assert.Equal(0, f.AttackBonus);
+    }
+
+    [Fact]
     public void ToFighter_SemArma_GolpeEhSoco()
     {
         var f = Loadout.Empty.ToFighter(TestData.Rules, "tocado", "Tocado");
