@@ -42,6 +42,9 @@ Todos ficam em `/home/sidinei/meus_projetos/dev/pessoal/`.
 
 ## 1. Fontes de contexto (ler antes de começar)
 
+**Primeiro de tudo:** `eras-do-brasil-conteudo/systems/mecanicas.md` (as regras do jogo, com data e o que foi
+superado). Em conflito com este plano, vale a ficha.
+
 Na ordem:
 
 1. **Este plano** inteiro.
@@ -572,11 +575,13 @@ intenção) e de inventário.
      personaliza"); contorno: tela de menu própria em C#, que chama `Jogo` para Novo, Carregar e Continuar.
 3. **HUD e layout do jogo:**
    - vida e Dom no canto superior esquerdo;
-   - barra de 6 habilidades embaixo, com os 3 espaços do ancestral trancados;
+   - **sem barra de habilidade nem de ferramenta** (23/12, `decision:habilidades_so_na_luta`): a barra de 6 mora na
+     janela da luta, com os 3 espaços do ancestral trancados;
+   - botão da mochila;
    - registro (log) de mensagens no canto inferior esquerdo, que aparece no combate e na fabricação;
    - indicador do passo da missão;
-   - janelas modais: Inventário (I), Fabricação (na bancada) e Combate (a grade no chão, a faixa de ordem de turno,
-     as ações e a intenção do inimigo);
+   - janelas: Inventário (I), Fabricação (o lugar está em `decision:open_onde_fabricar`) e a **janela da luta**, só
+     dela, com fundo próprio, ações, barra e intenção do inimigo (23/12, `decision:combate_em_janela`);
    - pausa no Esc (é o menu do player da IDE: salvar, carregar, título).
 
 **Checkpoint com o Sidinei:** fotos da abertura (2 quadros), do menu e do HUD em jogo.
@@ -589,8 +594,8 @@ Junte tudo, jogando **pelo Jogar da IDE**, no fluxo do tutorial:
 |---|---|
 | s1 | Novo jogo → o tocado acorda na Travessia (curto fade de preto). Anda; a câmera segue. Depois de ele andar um pouco, a Margarida fala (voz em texto). |
 | s2 | Ele **vê** os materiais (brilho ou contorno). Chega perto → a Margarida explica coletar. Ele coleta galho, pedra e fibra (Ação). O inventário mostra. O log diz "Pegou 1 galho". |
-| s3 | A bancada aparece no caminho (ele vê). Interage → a tela de fabricação (C#) mostra a receita e o que falta. Fabrica (com a rolagem no log, se D4 = teste) → a arma básica no inventário → equipa (a fabricação já pergunta "Equipar?"). A Margarida explica em 1 ou 2 falas. |
-| s4 | Ele vê o inimigo parado na arena. Entra → a grade aparece e o combate começa. A Margarida explica golpe e defesa (antes do 1º turno, curto). Luta por turnos com o log. O inimigo é limpo → a Margarida fecha ("…") → a missão marca s4. |
+| s3 | **A rever:** sem bancada no mapa (23/12, `decision:sem_formato_survivor`); o lugar novo está em `decision:open_onde_fabricar`. O resto vale: a tela de fabricação (C#) mostra a receita e o que falta. Fabrica (com a rolagem no log, se D4 = teste) → a arma básica no inventário → equipa (a fabricação já pergunta "Equipar?"). A Margarida explica em 1 ou 2 falas. |
+| s4 | Ele vê o inimigo no mapa. Encosta → aparece quem é e o risco. Aceita → **abre a janela da luta** (23/12). A Margarida explica golpe e defesa (antes do 1º turno, curto). Luta por turnos com o log. O inimigo é limpo → a Margarida fecha ("…") → a missão marca s4. |
 | fim | A saída da Travessia fica visível, mas fechada ("Ainda não", gancho da fatia 2). Salvar funciona (Esc → Salvar), e Carregar volta ao mesmo ponto. |
 
 **Pronto quando:** jogando do Novo jogo até o fim do s4 dentro da IDE, sem travar. Depois, exportado para Linux,
@@ -650,14 +655,14 @@ Fora disso, siga. Decisões pequenas: decida, anote no Diário e siga.
 
 | # | Pergunta | Padrão |
 |---|---|---|
-| D1 | "Mandar fazer a primeira arma": o jogador **fabrica** na bancada (canon de 22–26/11) ou **encomenda** a um NPC ferreiro (o pedido de 15/12 diz "mandar fazer")? | **Fabrica na bancada**, guiado pela voz da Margarida. É o canon e ensina o craft, que todo jogador faz. Se o Sidinei disser encomenda, a mesma tela vira "conversa com o ferreiro + entregar o material". |
+| D1 | **Reaberta em 23/12:** a bancada no mapa saiu (`decision:sem_formato_survivor`); o padrão ao lado não vale mais. "Mandar fazer a primeira arma": o jogador **fabrica** na bancada (canon de 22–26/11) ou **encomenda** a um NPC ferreiro (o pedido de 15/12 diz "mandar fazer")? | **Fabrica na bancada**, guiado pela voz da Margarida. É o canon e ensina o craft, que todo jogador faz. Se o Sidinei disser encomenda, a mesma tela vira "conversa com o ferreiro + entregar o material". |
 | D2 | Qual é a arma básica? | **Facão** (o sertão; o facão de Inácio aparece nos chats como arma de ancestral, então a básica é um "facão de pau e pedra", rústico, sem tier). |
 | D3 | O primeiro inimigo? | Um **bicho alterado** pequeno da Travessia (por exemplo um "teiú rachado", que vem do tutorial antigo), sem lenda. A primeira lenda fica para o ancestral (fatia 2). |
 | D4 | A fabricação tem teste de d20? | **Não na arma básica** (garantida, para ensinar sem frustrar). O teste entra no T1 de ancestral (fatia 2). O log mostra "Fabricou Facão rústico". |
 | D5 | Os materiais voltam (respawn)? | **Sim, devagar**, para o jogador não travar se gastar errado. |
 | D6 | E se o jogador cair no combate? | A Margarida "puxa de volta": recomeça a luta com a vida cheia, sem perder nada. Ninguém morre no Eras. |
 | D7 | A UI no estilo papel de cordel (A) ou madeira (B)? | **Painel escuro neutro** no VMV. A escolha A/B fica para a arte final; registre que segue aberta. |
-| D8 | Movimento livre ou por casa fora do combate? | **Livre** (o player da IDE). A grade só no combate. |
+| D8 | Movimento livre ou por casa fora do combate? | **Livre** (o player da IDE). A posição na luta segue `decision:grade_no_combate`. |
 | D9 | O tamanho final do boneco (32 ou 36–40 px)? | **32 px num quadro de 64** (a direção de arte). |
 | D10 | A fonte? | A padrão do Godot no VMV; uma fonte pixel livre depois do ok do Sidinei (é download de terceiros). |
 
