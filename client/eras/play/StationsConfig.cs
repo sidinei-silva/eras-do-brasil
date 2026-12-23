@@ -1,4 +1,5 @@
 #nullable enable
+using System.Linq;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
@@ -16,7 +17,7 @@ public sealed record GatherStation(string EventPrefix, string Item);
 public sealed record ScenePiece(string Asset, int X, int Y, bool Stands = false);
 
 /// <summary>Um obstáculo do campo: a ficha da arte e a casa.</summary>
-public sealed record ObstaclePiece(string Asset, int X, int Y);
+public sealed record ObstaclePiece(string Asset, int X, int Y, int Width = 1);
 
 /// <summary>Um inimigo da luta: a ficha, a arte e a casa onde começa.</summary>
 public sealed record EnemyPlace(string Enemy, string Sprite, int[] Frames, int X, int Y);
@@ -32,7 +33,7 @@ public sealed record CombatStation(string Event, string Place, string WinVar, st
     public CombatState Begin(PlayState play, ulong seed)
     {
         var (you, hp) = play.Fighter();
-        var field = new Field(play.Rules.FieldWidth, play.Rules.FieldHeight, [.. System.Linq.Enumerable.Select(Obstacles, o => new GridPos(o.X, o.Y))]);
+        var field = new Field(play.Rules.FieldWidth, play.Rules.FieldHeight, [.. Obstacles.SelectMany(o => Enumerable.Range(o.X, o.Width).Select(x => new GridPos(x, o.Y)))]);
         var enemies = System.Linq.Enumerable.Select(Enemies, e => (play.Content.Enemy(e.Enemy), new GridPos(e.X, e.Y)));
         var s = CombatRules.Start(play.Rules, field, you, new GridPos(PlayerX, PlayerY), enemies, seed);
         return s with { Player = s.Player with { Hp = hp } };

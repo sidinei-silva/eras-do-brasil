@@ -6,11 +6,11 @@ namespace Eras.Client.Play;
 
 /// <summary>
 /// Um lutador no campo: a arte com a sombra, a vida embaixo e, no inimigo, a intenção em cima. A origem é o canto da casa
-/// (48×48); o pé fica a 4 px da base dela. Só mostra.
+/// (40×40); o pé fica a 4 px da base dela. Só mostra.
 /// </summary>
 public partial class FighterView : Control
 {
-    private const int Cell = CombatField.Cell, BarWidth = 40, BarHeight = 8;
+    private const int Cell = CombatField.Cell, BarWidth = 36, BarHeight = 8;
     private static readonly Vector2 Foot = new(32, 56);   // o pé no quadro 64×64
 
     private readonly UiKit _kit;
@@ -46,6 +46,7 @@ public partial class FighterView : Control
         _art = new TextureRect { Texture = tex, FlipH = _enemy, Position = feet - Foot, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_art);
         _bar = new Control { Position = new Vector2((Cell - BarWidth) / 2f, Cell - 3), Size = new Vector2(BarWidth, BarHeight), MouseFilter = MouseFilterEnum.Ignore };
+        _bar.ZIndex = 15;   // a cabeça de quem está na casa de baixo não cobre a vida
         AddChild(_bar);
         _bar.AddChild(new ColorRect { Color = ErasTheme.Ink, Size = _bar.Size, MouseFilter = MouseFilterEnum.Ignore });
         _life = new ColorRect { Color = ErasTheme.Life, Position = Vector2.One, MouseFilter = MouseFilterEnum.Ignore };
@@ -92,8 +93,8 @@ public partial class FighterView : Control
         Intent.Strike => "ataque",
         Intent.Surround => "cerco",
         Intent.Shoot => "tiro",
-        Intent.Pounce => "arma bote",
-        Intent.Curl => "enrosca",
+        Intent.Pounce => "prepara",
+        Intent.Curl => "enrola",
         _ => "chega"
     };
 

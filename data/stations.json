@@ -34,7 +34,7 @@
       "PlayerFrames": [
         12
       ],
-      "PlayerX": 2,
+      "PlayerX": 3,
       "PlayerY": 2,
       "Ground": "#92735f",
       "Light": "#ebdcc8",
@@ -48,15 +48,16 @@
             0,
             1
           ],
-          "X": 6,
+          "X": 7,
           "Y": 2
         }
       ],
       "Obstacles": [
         {
           "Asset": "asset:lajedo",
-          "X": 4,
-          "Y": 1
+          "X": 5,
+          "Y": 1,
+          "Width": 2
         }
       ],
       "Scene": [
@@ -178,7 +179,7 @@
       "PlayerFrames": [
         12
       ],
-      "PlayerX": 2,
+      "PlayerX": 3,
       "PlayerY": 2,
       "Ground": "#92735f",
       "Light": "#ebdcc8",
@@ -192,7 +193,7 @@
             0,
             1
           ],
-          "X": 6,
+          "X": 7,
           "Y": 1
         },
         {
@@ -202,7 +203,7 @@
             0,
             1
           ],
-          "X": 6,
+          "X": 7,
           "Y": 3
         },
         {
@@ -212,20 +213,22 @@
             0,
             1
           ],
-          "X": 8,
+          "X": 9,
           "Y": 2
         }
       ],
       "Obstacles": [
         {
           "Asset": "asset:lajedo",
-          "X": 4,
-          "Y": 1
+          "X": 5,
+          "Y": 1,
+          "Width": 2
         },
         {
           "Asset": "asset:lajedo",
-          "X": 4,
-          "Y": 4
+          "X": 5,
+          "Y": 4,
+          "Width": 2
         }
       ],
       "Scene": [

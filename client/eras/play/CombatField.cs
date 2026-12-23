@@ -8,13 +8,13 @@ using Godot;
 namespace Eras.Client.Play;
 
 /// <summary>
-/// O campo da luta (9×5 casas de 48 px, 432×240): o chão do lugar, as casas, os obstáculos e os lutadores. Acende onde dá
+/// O campo da luta (11×6 casas de 40 px, 440×240): o chão do lugar, as casas, os obstáculos e os lutadores. Acende onde dá
 /// para andar, quem dá para golpear e as casas do bote. Avisa a casa clicada e a casa sob o mouse; a regra é do core.
 /// </summary>
 public partial class CombatField : Control
 {
-    public const int Cell = 48;
-    private const int Bleed = 8;   // o cenário passa um pouco da grade, em volta
+    public const int Cell = 40;
+    private const int Bleed = 4;   // o cenário passa um pouco da grade, em volta
 
     public static Vector2 FieldSize { get; private set; }
 
@@ -61,7 +61,7 @@ public partial class CombatField : Control
         {
             var holder = new Control { ZIndex = 1 + o.Y, Modulate = new Color(_station.Light), MouseFilter = MouseFilterEnum.Ignore };
             AddChild(holder);
-            Put(holder, o.Asset, At(new GridPos(o.X, o.Y)) + new Vector2(Cell / 2f, Cell - 6), true);
+            Put(holder, o.Asset, At(new GridPos(o.X, o.Y)) + new Vector2(Cell * o.Width / 2f, Cell - 4), true);
         }
         Add(new FighterView(_kit, _station.PlayerSprite, _station.PlayerFrames, false, _worn));
         foreach (var e in _station.Enemies)

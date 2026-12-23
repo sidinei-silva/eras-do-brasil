@@ -16,7 +16,7 @@ public class BalanceTests(ITestOutputHelper output)
         return wins;
     }
 
-    private static CombatState Primeira(ulong seed) => TestData.Fight(seed, new GridPos(2, 2), new GridPos(6, 2), obstacles: new GridPos(4, 1));
+    private static CombatState Primeira(ulong seed) => TestData.Fight(seed, new GridPos(3, 2), new GridPos(7, 2), obstacles: [new GridPos(5, 1), new GridPos(6, 1)]);
 
     [Fact]
     public void RunFights_PrimeiraLuta_QuemLeAIntencaoGanhaMais()
@@ -32,7 +32,7 @@ public class BalanceTests(ITestOutputHelper output)
     [Fact]
     public void RunFights_ComAsHabilidadesDoInacio_AcabaAntesDoQueComORustico()
     {
-        static CombatState Com(ulong seed) => TestData.Fight(seed, new GridPos(2, 2), new GridPos(6, 2), TestData.ComInacio, obstacles: new GridPos(4, 1));
+        static CombatState Com(ulong seed) => TestData.Fight(seed, new GridPos(3, 2), new GridPos(7, 2), TestData.ComInacio, obstacles: [new GridPos(5, 1), new GridPos(6, 1)]);
         Assert.True(Wins("com habilidades", Com, FightPolicy.Reader) >= Wins("rústico", Primeira, FightPolicy.Reader));
         Assert.True(Simulation.RunFights(Com, Fights, FightPolicy.Reader).avgRounds < Simulation.RunFights(Primeira, Fights, FightPolicy.Reader).avgRounds);
     }
@@ -45,8 +45,8 @@ public class BalanceTests(ITestOutputHelper output)
     [Fact]
     public void RunFights_UmContraTres_AcabaEmPoucasRodadas()
     {
-        static CombatState Grupo(ulong seed) => TestData.Group(seed, new GridPos(2, 2), TestData.Tocado with { AttackBonus = 3, MaxHp = 40 }, [new GridPos(4, 2)],
-            (TestData.Bruto with { MaxHp = 7 }, new GridPos(6, 1)), (TestData.Bruto with { MaxHp = 7 }, new GridPos(6, 3)), (TestData.Atirador with { MaxHp = 5 }, new GridPos(8, 2)));
+        static CombatState Grupo(ulong seed) => TestData.Group(seed, new GridPos(3, 2), TestData.Tocado with { AttackBonus = 3, MaxHp = 40 }, [new GridPos(5, 2)],
+            (TestData.Bruto with { MaxHp = 7 }, new GridPos(7, 1)), (TestData.Bruto with { MaxHp = 7 }, new GridPos(7, 3)), (TestData.Atirador with { MaxHp = 5 }, new GridPos(9, 2)));
         Wins("1x3", Grupo, FightPolicy.Reader);
         Wins("1x3", Grupo, FightPolicy.Fixed);
         var (_, _, rounds) = Simulation.RunFights(Grupo, Fights, FightPolicy.Reader);

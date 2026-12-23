@@ -28,7 +28,7 @@ public class UseSkillTests
     public void UseSkill_EmpurraoContraPedraOuBorda_ParaAntes()
     {
         Assert.Equal(new GridPos(6, 2), CombatRules.UseSkill(Luta(Acerta, obstacles: new GridPos(7, 2)), Empurrao).State.Enemies[0].Pos);
-        Assert.Equal(new GridPos(8, 2), CombatRules.UseSkill(Luta(Acerta, new GridPos(7, 2), new GridPos(8, 2)), Empurrao).State.Enemies[0].Pos);
+        Assert.Equal(new GridPos(10, 2), CombatRules.UseSkill(Luta(Acerta, new GridPos(9, 2), new GridPos(10, 2)), Empurrao).State.Enemies[0].Pos);
     }
 
     [Fact]

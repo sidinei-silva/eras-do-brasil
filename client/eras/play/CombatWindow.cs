@@ -61,7 +61,7 @@ public partial class CombatWindow : Control
         _turn = Text(new Vector2(240, 3), 200, ErasTheme.Text, 9);
         _turn.HorizontalAlignment = HorizontalAlignment.Right;
 
-        _field = new CombatField(_station, _kit, _s.Field, _play.Worn) { Position = new Vector2(8, 28) };
+        _field = new CombatField(_station, _kit, _s.Field, _play.Worn) { Position = new Vector2(4, 28) };
         _field.Clicked += OnCell;
         _field.Hovered += OnHover;
         AddChild(_field);

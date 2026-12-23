@@ -18,12 +18,12 @@ public class SkillBalanceTests(ITestOutputHelper output)
 
     [Fact]
     public void UseSkill_UmContraUm_NenhumTurnoEhSempreOMelhor() =>
-        Mede("1x1", s => TestData.Fight(s, new GridPos(2, 2), new GridPos(6, 2), TestData.ComInacio, obstacles: new GridPos(4, 1)));
+        Mede("1x1", s => TestData.Fight(s, new GridPos(3, 2), new GridPos(7, 2), TestData.ComInacio, obstacles: [new GridPos(5, 1), new GridPos(6, 1)]));
 
     [Fact]
     public void UseSkill_UmContraTres_NenhumTurnoEhSempreOMelhor() =>
-        Mede("1x3", s => TestData.Group(s, new GridPos(2, 2), TestData.ComInacio with { MaxHp = 40 }, [new GridPos(4, 2)],
-            (TestData.Bruto with { MaxHp = 9 }, new GridPos(6, 1)), (TestData.Bruto with { MaxHp = 9 }, new GridPos(6, 3)), (TestData.Atirador with { MaxHp = 7 }, new GridPos(8, 2))));
+        Mede("1x3", s => TestData.Group(s, new GridPos(3, 2), TestData.ComInacio with { MaxHp = 40 }, [new GridPos(5, 2)],
+            (TestData.Bruto with { MaxHp = 9 }, new GridPos(7, 1)), (TestData.Bruto with { MaxHp = 9 }, new GridPos(7, 3)), (TestData.Atirador with { MaxHp = 7 }, new GridPos(9, 2))));
 
     private void Mede(string name, Func<ulong, CombatState> start)
     {

@@ -100,8 +100,8 @@ public class CombatRulesTests
     [Fact]
     public void Place_AntesDaPrimeiraAcao_EhDeGraca()
     {
-        var s = CombatRules.Place(TestData.Fight(1, new GridPos(2, 2), new GridPos(6, 2)), new GridPos(1, 4)).State;
-        Assert.Equal(new GridPos(1, 4), s.Player.Pos);
+        var s = CombatRules.Place(TestData.Fight(1, new GridPos(2, 2), new GridPos(6, 2)), new GridPos(2, 4)).State;
+        Assert.Equal(new GridPos(2, 4), s.Player.Pos);
         Assert.Equal(3, s.ActionsLeft);
         Assert.False(CombatRules.Place(CombatRules.Defend(s).State, new GridPos(1, 0)).Ok);
     }
