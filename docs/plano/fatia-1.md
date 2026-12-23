@@ -949,3 +949,6 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     caixa a mais antes da janela do Mestre Nonato; a mochila não tinha setas.
   - **Falta:** o vídeo e o documento da prova (E8), fechar (E9). Antes, duas pesquisas pedidas pelo Sidinei: MMORPG ou coop,
     e web sem C#.
+- 23/12/2026 — **As duas votações pedidas pelo Sidinei** (três agentes em cada, com pesquisa na web). Coop de 2 a 4 com solo
+  completo: 3 a 0 (`decision:open_coop_or_mmo`). Manter C# e PC, e decidir a web antes da fatia 2: 3 a 0
+  (`decision:open_web_sem_csharp`). As duas esperam a decisão dele.
