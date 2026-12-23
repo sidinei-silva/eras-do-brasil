@@ -932,5 +932,8 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     turno mais frequente fica em 34%, abaixo do limite de 60%. 100 testes.
   - **Dados:** o dano mostra o dado certo (d4, d6 ou d8), e as ações se gastam na tela no começo do golpe.
   - **Árvores:** o que os documentos dizem sobre a árvore de habilidades e a Árvore do Destino está em
-    `system:arvores_de_progressao`, com duas perguntas abertas para o Sidinei (opções por tier; uma árvore ou três).
+    `system:arvores_de_progressao`. Só os tiers pares abrem opção (`decision:habilidades_por_tier`, do diretor de design, a
+    pedido do Sidinei). Aberto: uma Árvore do Destino ou três.
   - **Falta:** receber a arma (s5 e s6), as outras duas armas, o ancestral aparecendo no golpe, as telas e E7.
+  - **Grade:** o Sidinei achou a casa de 48 px grande. Agora são 11×6 casas de 40 px; a pedra ocupa 2. A simulação quase não
+    mudou: quem lê a intenção ganha 98,9% com o rústico e 99,8% com as habilidades.
