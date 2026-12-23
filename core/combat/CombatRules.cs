@@ -23,14 +23,14 @@ public static class CombatRules
         return WithIntents(s);
     }
 
-    public static string IntentText(Fighter e) => (e.Marked.IsEmpty ? "" : "solta o bote e ") + e.Intent switch
+    public static string IntentText(Fighter e) => (e.Marked.IsEmpty ? "vai " : "vai dar o bote e ") + e.Intent switch
     {
-        Intent.Strike => "vai atacar",
-        Intent.Surround => "vai cercar",
-        Intent.Shoot => "vai atirar",
-        Intent.Pounce => "vai armar o bote",
-        Intent.Curl => "vai se enroscar",
-        _ => "vai chegar perto"
+        Intent.Strike => "atacar",
+        Intent.Surround => "cercar",
+        Intent.Shoot => "atirar",
+        Intent.Pounce => "armar o bote",
+        Intent.Curl => "se enroscar",
+        _ => "chegar perto"
     };
 
     /// <summary>Casas por ação de andar, pelo peso do equipamento.</summary>
