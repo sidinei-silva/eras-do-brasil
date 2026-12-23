@@ -924,3 +924,13 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   - **Diretor de arte:** telas aprovadas na 2ª passada; gibão e escudo na 1ª. O facão voltou duas vezes: na 2ª, só pela
     ponta de costas, corrigida como ele pediu, sem nova passada.
   - **Falta:** pose e animação de golpe; telas Habilidades, Ancestrais e Missões; retrato e botões no HUD do mapa; E7.
+- 23/12/2026 — **E6, quarta volta: a primeira arma de ancestral e as 3 habilidades dela.**
+  - **Facão do Inácio** (`item:facao_do_inacio`): ícone, camada no corpo e as habilidades Empurrão, Contra-ataque e Golpe
+    Certeiro nas teclas 3, 4 e 5. Os dados delas ficam em `data/skills.json`. O jogador ainda não recebe a arma no jogo.
+  - **Crítico corrigido:** dobra o dano total. O código dobrava só os dados, contra a regra validada.
+  - **Simulação:** com as habilidades, quem lê a intenção ganha 99,2% em 3,0 rodadas (com o rústico, 97,7% em 4,1). O
+    turno mais frequente fica em 34%, abaixo do limite de 60%. 100 testes.
+  - **Dados:** o dano mostra o dado certo (d4, d6 ou d8), e as ações se gastam na tela no começo do golpe.
+  - **Árvores:** o que os documentos dizem sobre a árvore de habilidades e a Árvore do Destino está em
+    `system:arvores_de_progressao`, com duas perguntas abertas para o Sidinei (opções por tier; uma árvore ou três).
+  - **Falta:** receber a arma (s5 e s6), as outras duas armas, o ancestral aparecendo no golpe, as telas e E7.
