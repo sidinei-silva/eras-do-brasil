@@ -15,7 +15,7 @@ namespace Eras.Client;
 /// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu;
 /// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
-/// --eras-event=chave abre a tela do evento (bancada, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
+/// --eras-event=chave abre a tela do evento (artesão, coleta, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
 /// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela;
 /// --eras-auto=fim joga e para no resultado.
 /// </summary>
@@ -107,7 +107,7 @@ public partial class Eras : Node
         _ui.AddChild(_inventory);
     }
 
-    /// <summary>Um evento do mapa rodou: se for uma bancada ou uma luta (data/stations.json), abre a tela dela.</summary>
+    /// <summary>Um evento do mapa rodou: se for um artesão, uma coleta ou uma luta (data/stations.json), abre a tela dela.</summary>
     private void OnEvent(string key)
     {
         if (_modal != null && IsInstanceValid(_modal))
@@ -115,6 +115,9 @@ public partial class Eras : Node
         foreach (var c in _stations.Crafting)
             if (c.Event == key)
                 OpenModal(new CraftingWindow(Jogo, _play, c, _kit, _hudCfg, Log));
+        foreach (var g in _stations.Gathering)
+            if (key.StartsWith(g.EventPrefix))
+                OpenModal(new GatherWindow(_play, g.Item, _kit, _hudCfg, Log));
         foreach (var c in _stations.Combat)
             if (c.Event == key && !Jogo.Call("variavel", c.WinVar).AsBool())
                 OpenModal(new EncounterWindow(_play, c, _stations, _kit, _hudCfg, () => OpenFight(c)));
@@ -251,7 +254,7 @@ public partial class Eras : Node
                 return;
             if (Arg("eras-auto") == "abrir")
                 return;
-            fight.AutoPlay();
+            await fight.AutoPlay();
             if (Arg("eras-auto") == "fim")
                 return;
             await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);

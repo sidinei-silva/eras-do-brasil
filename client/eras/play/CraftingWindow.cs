@@ -7,7 +7,7 @@ using Godot;
 namespace Eras.Client.Play;
 
 /// <summary>
-/// A fabricação na bancada: a receita do item (da ficha), o que se tem de cada material e o botão Fabricar, que chama
+/// A encomenda ao artesão (decision:open_onde_fabricar): a fala dele, a receita do item (da ficha), o que se tem de cada material e o botão Mandar fazer, que chama
 /// o core (Crafting) e grava o inventário de volta. A arma feita vai para a mão se ela estiver vazia. Esc fecha.
 /// </summary>
 public partial class CraftingWindow : Control
@@ -20,7 +20,7 @@ public partial class CraftingWindow : Control
     private readonly Node _jogo;
     private VBoxContainer _rows = null!;
     private Button _craft = null!;
-    private Label _status = null!;
+    private Label _status = null!, _speech = null!;
 
     public CraftingWindow(Node jogo, PlayState play, CraftingStation station, UiKit kit, HudConfig hud, Action<string> log)
     {
@@ -37,22 +37,27 @@ public partial class CraftingWindow : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ErasTheme.Build();
         ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.5f) });
-        const int w = 220, h = 150;
+        const int w = 260, h = 176;
         var panel = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
         panel.Position = new Vector2((640 - w) / 2, (360 - h) / 2);
         panel.Size = new Vector2(w, h);
         AddChild(panel);
-        var title = new Label { Text = "Fabricação", Position = new Vector2(12, 6) };
+        var title = new Label { Text = _station.Name, Position = new Vector2(76, 8) };
         title.AddThemeColorOverride("font_color", ErasTheme.Gold);
         panel.AddChild(title);
+        panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.Sprite), Position = new Vector2(6, 0), MouseFilter = MouseFilterEnum.Ignore });
+        _speech = new Label { Text = _station.Line, Position = new Vector2(76, 24), CustomMinimumSize = new Vector2(w - 88, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _speech.AddThemeFontSizeOverride("font_size", 9);
+        panel.AddChild(_speech);
+        _speech.Size = new Vector2(w - 88, 36);
 
-        var result = new HBoxContainer { Position = new Vector2(12, 22) };
+        var result = new HBoxContainer { Position = new Vector2(12, 60) };
         result.AddChild(Icon(_station.Item));
         var rName = new Label { Text = _play.ItemName(_station.Item), VerticalAlignment = VerticalAlignment.Center };
         result.AddChild(rName);
         panel.AddChild(result);
 
-        _rows = new VBoxContainer { Position = new Vector2(12, 50), Size = new Vector2(w - 24, 60) };
+        _rows = new VBoxContainer { Position = new Vector2(12, 84), Size = new Vector2(w - 24, 60) };
         _rows.AddThemeConstantOverride("separation", 0);
         panel.AddChild(_rows);
 
@@ -62,7 +67,7 @@ public partial class CraftingWindow : Control
 
         var buttons = new HBoxContainer { Position = new Vector2(12, h - 26), Size = new Vector2(w - 24, 18) };
         buttons.AddThemeConstantOverride("separation", 6);
-        _craft = new Button { Text = "Fabricar", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _craft = new Button { Text = "Mandar fazer", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _craft.Pressed += Craft;
         var close = new Button { Text = "Sair", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         close.Pressed += QueueFree;
@@ -114,7 +119,7 @@ public partial class CraftingWindow : Control
             _rows.AddChild(row);
         }
         _craft.Disabled = !all;
-        _status.Text = all ? "Sem teste: com o material, sai sempre." : "Falta material.";
+        _status.Text = all ? "Ele tem prática: com o material, sai sempre." : "Falta material.";
         _status.AddThemeColorOverride("font_color", ErasTheme.Dim);
     }
 
@@ -125,6 +130,7 @@ public partial class CraftingWindow : Control
         if (r.Ok)
         {
             _play.WriteInventory(r.Inventory);
+            _speech.Text = _station.DoneLine;
             if (_station.EquipIfEmptyHand && _play.Weapon == "")
             {
                 _play.Weapon = _station.Item;

@@ -1,42 +1,343 @@
 {
   "Crafting": [
-    { "Event": "map:travessia/bancada", "Item": "facao_rustico", "EquipIfEmptyHand": true }
+    {
+      "Event": "map:travessia/artesao",
+      "Item": "facao_rustico",
+      "EquipIfEmptyHand": true,
+      "Name": "Mestre Nonato",
+      "Sprite": "asset:artesao",
+      "Line": "Traz galho, pedra e fibra, que eu te faço um facão.",
+      "DoneLine": "Pronto. É rústico, mas corta o que precisa."
+    }
+  ],
+  "Gathering": [
+    {
+      "EventPrefix": "map:travessia/galho_",
+      "Item": "galho"
+    },
+    {
+      "EventPrefix": "map:travessia/pedra_",
+      "Item": "pedra"
+    },
+    {
+      "EventPrefix": "map:travessia/fibra_",
+      "Item": "fibra"
+    }
   ],
   "RiskLow": 90,
   "RiskMedium": 65,
   "Combat": [
     {
       "Event": "map:travessia/arena",
-      "Enemy": "teiu_rachado",
       "Place": "Terreiro da Travessia",
-      "PlayerRow": 0,
-      "EnemyRow": 1,
-      "AllowShift": false,
-      "WinVar": "$teiu_limpo",
       "PlayerSprite": "asset:tocado",
-      "PlayerFrames": [12],
-      "EnemySprite": "asset:teiu_rachado",
-      "EnemyFrames": [0, 1],
-      "Zoom": 2,
+      "PlayerFrames": [
+        12
+      ],
+      "PlayerX": 2,
+      "PlayerY": 2,
       "Ground": "#92735f",
       "Light": "#ebdcc8",
+      "WinVar": "$teiu_limpo",
       "Reward": "Ficou um bornal no chão.",
+      "Enemies": [
+        {
+          "Enemy": "teiu_rachado",
+          "Sprite": "asset:teiu_rachado",
+          "Frames": [
+            0,
+            1
+          ],
+          "X": 6,
+          "Y": 2
+        }
+      ],
+      "Obstacles": [
+        {
+          "Asset": "asset:lajedo",
+          "X": 4,
+          "Y": 1
+        }
+      ],
       "Scene": [
-        { "Asset": "asset:chao_varrido", "X": 150, "Y": 122 },
-        { "Asset": "asset:cascalho_no_chao_a", "X": 30, "Y": 112 },
-        { "Asset": "asset:capim_ralo_no_chao_a", "X": 250, "Y": 72 },
-        { "Asset": "asset:mandacaru_medio", "X": 14, "Y": 54, "Stands": true },
-        { "Asset": "asset:arvore_jovem", "X": 56, "Y": 44, "Stands": true },
-        { "Asset": "asset:moita_espinhenta", "X": 146, "Y": 40, "Stands": true },
-        { "Asset": "asset:lajedo", "X": 196, "Y": 44, "Stands": true },
-        { "Asset": "asset:arvore_jovem", "X": 240, "Y": 46, "Stands": true },
-        { "Asset": "asset:moita_pequena", "X": 278, "Y": 52, "Stands": true },
-        { "Asset": "asset:xique_xique", "X": 44, "Y": 54, "Stands": true },
-        { "Asset": "asset:macambira", "X": 172, "Y": 48, "Stands": true },
-        { "Asset": "asset:pedriscos_a", "X": 120, "Y": 60 },
-        { "Asset": "asset:capim_seco", "X": 218, "Y": 50, "Stands": true },
-        { "Asset": "asset:capim_seco", "X": 4, "Y": 106, "Stands": true },
-        { "Asset": "asset:pedras_baixas", "X": 266, "Y": 108 }
+        {
+          "Asset": "asset:chao_varrido",
+          "X": 220,
+          "Y": 190
+        },
+        {
+          "Asset": "asset:cascalho_no_chao_a",
+          "X": 60,
+          "Y": 236
+        },
+        {
+          "Asset": "asset:capim_ralo_no_chao_a",
+          "X": 390,
+          "Y": 70
+        },
+        {
+          "Asset": "asset:capim_ralo_no_chao_b",
+          "X": 40,
+          "Y": 80
+        },
+        {
+          "Asset": "asset:cascalho_no_chao_b",
+          "X": 400,
+          "Y": 232
+        },
+        {
+          "Asset": "asset:barro_rachado_a",
+          "X": 300,
+          "Y": 60
+        },
+        {
+          "Asset": "asset:pedriscos_a",
+          "X": 120,
+          "Y": 60
+        },
+        {
+          "Asset": "asset:pedriscos_b",
+          "X": 330,
+          "Y": 215
+        },
+        {
+          "Asset": "asset:folhas_secas",
+          "X": 200,
+          "Y": 40
+        },
+        {
+          "Asset": "asset:graveto",
+          "X": 90,
+          "Y": 150
+        },
+        {
+          "Asset": "asset:pedriscos_c",
+          "X": 372,
+          "Y": 140
+        },
+        {
+          "Asset": "asset:moita_espinhenta",
+          "X": 40,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 96,
+          "Y": 8,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:macambira",
+          "X": 150,
+          "Y": 4,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:moita_pequena",
+          "X": 262,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:xique_xique",
+          "X": 330,
+          "Y": 5,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 384,
+          "Y": 8,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:moita_espinhenta_variacao",
+          "X": 424,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 2,
+          "Y": 130,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 434,
+          "Y": 170,
+          "Stands": true
+        }
+      ]
+    },
+    {
+      "Event": "teste/grupo",
+      "Place": "Teste: um contra três",
+      "PlayerSprite": "asset:tocado",
+      "PlayerFrames": [
+        12
+      ],
+      "PlayerX": 2,
+      "PlayerY": 2,
+      "Ground": "#92735f",
+      "Light": "#ebdcc8",
+      "WinVar": "$teste_grupo",
+      "Reward": "Luta de teste.",
+      "Enemies": [
+        {
+          "Enemy": "teiu_rachado",
+          "Sprite": "asset:teiu_rachado",
+          "Frames": [
+            0,
+            1
+          ],
+          "X": 6,
+          "Y": 1
+        },
+        {
+          "Enemy": "teiu_rachado",
+          "Sprite": "asset:teiu_rachado",
+          "Frames": [
+            0,
+            1
+          ],
+          "X": 6,
+          "Y": 3
+        },
+        {
+          "Enemy": "teiu_rachado",
+          "Sprite": "asset:teiu_rachado",
+          "Frames": [
+            0,
+            1
+          ],
+          "X": 8,
+          "Y": 2
+        }
+      ],
+      "Obstacles": [
+        {
+          "Asset": "asset:lajedo",
+          "X": 4,
+          "Y": 1
+        },
+        {
+          "Asset": "asset:lajedo",
+          "X": 4,
+          "Y": 4
+        }
+      ],
+      "Scene": [
+        {
+          "Asset": "asset:chao_varrido",
+          "X": 220,
+          "Y": 190
+        },
+        {
+          "Asset": "asset:cascalho_no_chao_a",
+          "X": 60,
+          "Y": 236
+        },
+        {
+          "Asset": "asset:capim_ralo_no_chao_a",
+          "X": 390,
+          "Y": 70
+        },
+        {
+          "Asset": "asset:capim_ralo_no_chao_b",
+          "X": 40,
+          "Y": 80
+        },
+        {
+          "Asset": "asset:cascalho_no_chao_b",
+          "X": 400,
+          "Y": 232
+        },
+        {
+          "Asset": "asset:barro_rachado_a",
+          "X": 300,
+          "Y": 60
+        },
+        {
+          "Asset": "asset:pedriscos_a",
+          "X": 120,
+          "Y": 60
+        },
+        {
+          "Asset": "asset:pedriscos_b",
+          "X": 330,
+          "Y": 215
+        },
+        {
+          "Asset": "asset:folhas_secas",
+          "X": 200,
+          "Y": 40
+        },
+        {
+          "Asset": "asset:graveto",
+          "X": 90,
+          "Y": 150
+        },
+        {
+          "Asset": "asset:pedriscos_c",
+          "X": 372,
+          "Y": 140
+        },
+        {
+          "Asset": "asset:moita_espinhenta",
+          "X": 40,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 96,
+          "Y": 8,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:macambira",
+          "X": 150,
+          "Y": 4,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:moita_pequena",
+          "X": 262,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:xique_xique",
+          "X": 330,
+          "Y": 5,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 384,
+          "Y": 8,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:moita_espinhenta_variacao",
+          "X": 424,
+          "Y": 6,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 2,
+          "Y": 130,
+          "Stands": true
+        },
+        {
+          "Asset": "asset:capim_seco",
+          "X": 434,
+          "Y": 170,
+          "Stands": true
+        }
       ]
     }
   ]

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Linq;
 using Eras.Client.Hud;
 using Eras.Core.Combat;
 using Godot;
@@ -42,17 +43,17 @@ public partial class EncounterWindow : Control
         panel.Size = new Vector2(w, h);
         AddChild(panel);
 
-        var enemy = _play.Content.Enemy(_station.Enemy);
         var (you, hp) = _play.Fighter();
-        var (wins, fights, _) = Simulation.RunFights(_play.Rules, you, enemy, Fights, FightPolicy.Careful, playerHp: hp);
+        // o risco de quem repete o mesmo turno; ler a intenção dos inimigos melhora a chance
+        var (wins, fights, _) = Simulation.RunFights(seed => _station.Begin(_play, seed), Fights, FightPolicy.Fixed);
         int chance = wins * 100 / fights;
         var (risk, color) = chance >= _cfg.RiskLow ? ("baixo", ErasTheme.Text)
             : chance >= _cfg.RiskMedium ? ("médio", ErasTheme.Gold) : ("alto", ErasTheme.Warn);
 
-        panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.EnemySprite, _station.EnemyFrames[0]), FlipH = true, Position = new Vector2(10, 14) });
-        Line(panel, enemy.Name, 10, ErasTheme.Gold, 11);
+        panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.Enemies[0].Sprite, _station.Enemies[0].Frames[0]), FlipH = true, Position = new Vector2(10, 14) });
+        Line(panel, string.Join(", ", _station.Enemies.GroupBy(e => e.Enemy).Select(g => (g.Count() > 1 ? g.Count() + "× " : "") + _play.Content.Enemy(g.Key).Name)), 10, ErasTheme.Gold, 11);
         Line(panel, _station.Place, 26, ErasTheme.Text, 9);
-        Line(panel, $"Vida {enemy.MaxHp} · Defesa {enemy.Defense}", 42, ErasTheme.Text, 9);
+        Line(panel, _station.Enemies.Length == 1 ? $"Vida {_play.Content.Enemy(_station.Enemies[0].Enemy).MaxHp} · Defesa {_play.Content.Enemy(_station.Enemies[0].Enemy).Defense}" : $"{_station.Enemies.Length} inimigos", 42, ErasTheme.Text, 9);
         Line(panel, $"Sua vida {hp}/{you.MaxHp}", 54, ErasTheme.Text, 9);
         Line(panel, "Risco: " + risk, 66, color, 9);
 

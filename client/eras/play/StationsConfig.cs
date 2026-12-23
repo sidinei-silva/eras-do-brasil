@@ -6,29 +6,44 @@ using Eras.Core.Combat;
 
 namespace Eras.Client.Play;
 
-/// <summary>Uma bancada: o evento do mapa que a abre e o item que ela fabrica.</summary>
-public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand);
+/// <summary>Um artesão: o evento do mapa que abre a conversa, o que ele faz e a fala dele.</summary>
+public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand, string Name, string Sprite, string Line, string DoneLine);
 
-/// <summary>Uma peça do cenário da luta: a ficha da arte e o pé dela no campo, em pixels da arte. Stands: fica em
-/// pé (projeta sombra e vai para o fundo, mais escura).</summary>
+/// <summary>Um tipo de ponto de coleta: o começo da chave dos eventos do mapa e o item que rende.</summary>
+public sealed record GatherStation(string EventPrefix, string Item);
+
+/// <summary>Uma peça do cenário da luta: a ficha da arte e o pé dela, em px a partir do canto do campo.</summary>
 public sealed record ScenePiece(string Asset, int X, int Y, bool Stands = false);
 
-/// <summary>
-/// Uma luta: o evento que a começa, o inimigo, a posição em que cada um começa, a variável marcada na vitória e o
-/// cenário da janela (o campo tem 560×220 na tela; Zoom amplia a arte;
-/// Light é a cor da luz do lugar). Reward é a
-/// linha do resultado. AllowShift desliga a troca de posição, que
-/// a primeira luta não ensina.
-/// </summary>
-public sealed record CombatStation(string Event, string Enemy, string Place, Row PlayerRow, Row EnemyRow, bool AllowShift,
-    string WinVar, string PlayerSprite, int[] PlayerFrames, string EnemySprite, int[] EnemyFrames, int Zoom, string Ground, string Light, string Reward,
-    ScenePiece[] Scene);
+/// <summary>Um obstáculo do campo: a ficha da arte e a casa.</summary>
+public sealed record ObstaclePiece(string Asset, int X, int Y);
+
+/// <summary>Um inimigo da luta: a ficha, a arte e a casa onde começa.</summary>
+public sealed record EnemyPlace(string Enemy, string Sprite, int[] Frames, int X, int Y);
 
 /// <summary>
-/// Onde o mapa chama as telas do Eras (data/stations.json, embutido): fabricação e lutas, pelo sinal evento. RiskLow e
-/// RiskMedium: a partir de que chance de vitória (%) o risco é baixo ou médio.
+/// Uma luta: o evento que a começa, quem está nela e onde, os obstáculos, a variável marcada na vitória, a linha do
+/// resultado e o cenário (Light é a cor da luz do lugar).
 /// </summary>
-public sealed record StationsConfig(CraftingStation[] Crafting, int RiskLow, int RiskMedium, CombatStation[] Combat)
+public sealed record CombatStation(string Event, string Place, string WinVar, string Reward, string PlayerSprite, int[] PlayerFrames,
+    int PlayerX, int PlayerY, EnemyPlace[] Enemies, ObstaclePiece[] Obstacles, string Ground, string Light, ScenePiece[] Scene)
+{
+    /// <summary>A luta pronta para começar, pelas regras do core.</summary>
+    public CombatState Begin(PlayState play, ulong seed)
+    {
+        var (you, hp) = play.Fighter();
+        var field = new Field(play.Rules.FieldWidth, play.Rules.FieldHeight, [.. System.Linq.Enumerable.Select(Obstacles, o => new GridPos(o.X, o.Y))]);
+        var enemies = System.Linq.Enumerable.Select(Enemies, e => (play.Content.Enemy(e.Enemy), new GridPos(e.X, e.Y)));
+        var s = CombatRules.Start(play.Rules, field, you, new GridPos(PlayerX, PlayerY), enemies, seed);
+        return s with { Player = s.Player with { Hp = hp } };
+    }
+}
+
+/// <summary>
+/// Onde o mapa chama as telas do Eras (data/stations.json, embutido): artesãos, coleta e lutas, pelo sinal evento.
+/// RiskLow e RiskMedium: a partir de que chance de vitória (%) o risco é baixo ou médio.
+/// </summary>
+public sealed record StationsConfig(CraftingStation[] Crafting, GatherStation[] Gathering, int RiskLow, int RiskMedium, CombatStation[] Combat)
 {
     public static StationsConfig Load() => Embedded.Json<StationsConfig>("data/stations.json");
 }
