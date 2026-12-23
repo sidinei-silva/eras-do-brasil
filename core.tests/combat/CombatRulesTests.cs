@@ -52,11 +52,21 @@ public class CombatRulesTests
     }
 
     [Fact]
-    public void Attack_Longe_Recusa()
+    public void Attack_DePertoEstandoAtras_Recusa() =>
+        Assert.False(CombatRules.Attack(TestData.Fight(1, player: Row.Back)).Ok);
+
+    [Fact]
+    public void Attack_DePertoInimigoSozinhoAtras_Alcanca() =>
+        Assert.True(CombatRules.Attack(TestData.Fight(1, enemy: Row.Back)).Ok);
+
+    [Theory]
+    [InlineData(Row.Front, "- 1 =")]   // +1 de acerto, −2 com o inimigo na Frente
+    [InlineData(Row.Back, "+ 1 =")]
+    public void Attack_DeLonge_SaiDeTrasEPerdeColado(Row enemy, string mod)
     {
-        var r = CombatRules.Attack(TestData.Fight(1, enemy: new GridPos(5, 2)));
-        Assert.False(r.Ok);
-        Assert.Equal(["Longe demais para golpear."], r.Log.ToArray());
+        var r = CombatRules.Attack(TestData.Fight(1, Row.Back, enemy, TestData.Tocado with { Reach = Reach.Ranged }));
+        Assert.True(r.Ok);
+        Assert.Contains(r.Log, l => l.StartsWith("d20:") && l.Contains(mod));
     }
 
     [Fact]
@@ -69,23 +79,23 @@ public class CombatRulesTests
         Assert.False(CombatRules.Attack(r.State).Ok);
     }
 
-    [Fact]
-    public void Move_DentroDoMovimento_GastaUmaAcao()
+    [Theory]
+    [InlineData(0, 3, 2)]   // leve: a 1ª é grátis, a 2ª custa 1
+    [InlineData(3, 2, 1)]
+    [InlineData(6, 1, 1)]   // pesada: 2 ações, e a 2ª troca já não cabe
+    public void Shift_PeloPeso_CobraAcoes(int weight, int afterFirst, int afterSecond)
     {
-        var r = CombatRules.Move(TestData.Fight(1, enemy: new GridPos(6, 4)), new GridPos(5, 4));
-        Assert.True(r.Ok);
-        Assert.Equal(new GridPos(5, 4), r.State.Player.Pos);
-        Assert.Equal(2, r.State.ActionsLeft);
+        var a = CombatRules.Shift(TestData.Fight(1, p: TestData.Tocado with { Weight = weight })).State;
+        Assert.Equal(Row.Back, a.Player.Row);
+        Assert.Equal(afterFirst, a.ActionsLeft);
+        Assert.Equal(afterSecond, CombatRules.Shift(a).State.ActionsLeft);
     }
 
-    [Theory]
-    [InlineData(6, 4)]   // longe demais (6 casas)
-    [InlineData(3, 2)]   // a casa do inimigo
-    [InlineData(7, 2)]   // fora da grade
-    public void Move_CasaInvalida_Recusa(int x, int y)
+    [Fact]
+    public void Shift_NoTurnoSeguinte_ATrocaGratisVolta()
     {
-        var s = TestData.Fight(1, player: new GridPos(0, 0), enemy: new GridPos(3, 2));
-        Assert.False(CombatRules.Move(s, new GridPos(x, y)).Ok);
+        var s = CombatRules.EndTurn(CombatRules.Shift(TestData.Fight(1)).State).State;
+        Assert.Equal(3, CombatRules.Shift(s).State.ActionsLeft);
     }
 
     [Fact]
@@ -98,12 +108,12 @@ public class CombatRulesTests
     }
 
     [Fact]
-    public void NextIntent_Longe_ChegaPerto() =>
-        Assert.Equal(Intent.Approach, TestData.Fight(1, player: new GridPos(0, 0), enemy: new GridPos(6, 4)).EnemyIntent);
+    public void NextIntent_AtrasSemAcaoDeSobra_VaiParaAFrente() =>
+        Assert.Equal(Intent.Approach, TestData.Fight(1, enemy: Row.Back, e: TestData.Teiu with { Actions = 1 }).EnemyIntent);
 
     [Fact]
-    public void NextIntent_AlcancaNoTurno_Morde() =>
-        Assert.Equal(Intent.Bite, TestData.Fight(1, player: new GridPos(1, 2), enemy: new GridPos(5, 2)).EnemyIntent);
+    public void NextIntent_AtrasComAcaoDeSobra_Morde() =>
+        Assert.Equal(Intent.Bite, TestData.Fight(1, enemy: Row.Back).EnemyIntent);
 
     [Fact]
     public void NextIntent_MetadeDaVida_SeEnroscaUmaVez()
@@ -126,12 +136,12 @@ public class CombatRulesTests
     }
 
     [Fact]
-    public void EndTurn_InimigoLonge_AndaEMorde()
+    public void EndTurn_InimigoAtras_VemParaAFrenteEMordeUmaVez()
     {
-        var r = CombatRules.EndTurn(TestData.Fight(1, player: new GridPos(1, 2), enemy: new GridPos(5, 2)));
-        Assert.Equal(1, r.State.Enemy.Pos.DistanceTo(r.State.Player.Pos));
-        Assert.Contains("Teiú rachado chega perto.", r.Log);
-        Assert.Contains("Teiú rachado morde.", r.Log);
+        var r = CombatRules.EndTurn(TestData.Fight(1, enemy: Row.Back));
+        Assert.Equal(Row.Front, r.State.Enemy.Row);
+        Assert.Contains("Teiú rachado vem para a frente.", r.Log);
+        Assert.Single(r.Log, l => l == "Teiú rachado morde.");
         Assert.Equal(3, r.State.ActionsLeft);
         Assert.Equal(2, r.State.Round);
         Assert.StartsWith("Intenção:", r.Log[^1]);

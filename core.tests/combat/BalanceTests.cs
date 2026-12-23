@@ -27,4 +27,12 @@ public class BalanceTests(ITestOutputHelper output)
         output.WriteLine($"só bate: {wins}/{fights}, {rounds:F1} turnos");
         Assert.InRange(wins, fights * 85 / 100, fights * 96 / 100);
     }
+
+    [Fact]
+    public void RunFights_ComPoucaVida_GanhaMenos()
+    {
+        var (cheio, _, _) = Simulation.RunFights(TestData.Rules, TestData.Tocado, TestData.Teiu, 300, FightPolicy.Careful);
+        var (ferido, _, _) = Simulation.RunFights(TestData.Rules, TestData.Tocado, TestData.Teiu, 300, FightPolicy.Careful, playerHp: 6);
+        Assert.True(ferido < cheio, $"ferido {ferido}, cheio {cheio}");
+    }
 }

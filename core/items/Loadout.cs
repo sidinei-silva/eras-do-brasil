@@ -9,7 +9,7 @@ namespace Eras.Core.Items;
 
 /// <summary>
 /// O que o tocado tem equipado. Na fatia 1 só a mão principal. Os números de luta saem daqui: acerto = Força Bruta +
-/// bônus do item; dano = dado da arma + Força Bruta; vida e Defesa da base das regras (sem armadura).
+/// bônus do item; dano = dado da arma + Força Bruta; vida e Defesa da base das regras (sem armadura, peso 0).
 /// Sem arma, o golpe é o soco: 1d2, sem bônus.
 /// </summary>
 public sealed record Loadout(Weapon? MainHand)
@@ -24,6 +24,6 @@ public sealed record Loadout(Weapon? MainHand)
     {
         var dmg = MainHand?.Damage ?? new DiceExpr(1, 2, 0);
         return new FighterStats(id, name, rules.HpBase, rules.DefenseBase, ForcaBruta + (MainHand?.ItemBonus ?? 0),
-            dmg with { Bonus = dmg.Bonus + ForcaBruta }, rules.PlayerActions, rules.BaseMove, MainHand?.Range ?? 1);
+            dmg with { Bonus = dmg.Bonus + ForcaBruta }, rules.PlayerActions, 0, MainHand?.Reach ?? Reach.Melee);
     }
 }
