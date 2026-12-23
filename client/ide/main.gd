@@ -891,9 +891,9 @@ func _tileset(textura: Texture2D, tw: int, th: int, cols: int, total: int, solid
 	return ts
 
 
-# teclas do jogo: setas e WASD andam; Espaço, Z, ↑ e W pulam (na plataforma)
+# teclas do jogo: setas e WASD andam; Espaço, Z, ↑ e W pulam (na plataforma); vistos de cima, Espaço e Z agem (usar)
 func _acoes() -> void:
-	var mapa := {"esquerda": [KEY_LEFT, KEY_A], "direita": [KEY_RIGHT, KEY_D], "cima": [KEY_UP, KEY_W], "baixo": [KEY_DOWN, KEY_S], "pular": [KEY_SPACE, KEY_Z, KEY_UP, KEY_W], "interagir": [KEY_ENTER, KEY_KP_ENTER, KEY_E]}
+	var mapa := {"esquerda": [KEY_LEFT, KEY_A], "direita": [KEY_RIGHT, KEY_D], "cima": [KEY_UP, KEY_W], "baixo": [KEY_DOWN, KEY_S], "pular": [KEY_SPACE, KEY_Z, KEY_UP, KEY_W], "interagir": [KEY_ENTER, KEY_KP_ENTER, KEY_E], "usar": [KEY_SPACE, KEY_Z]}
 	for acao in mapa:
 		if InputMap.has_action(acao):
 			continue
@@ -938,7 +938,9 @@ func _physics_process(delta: float) -> void:
 	if entrada.size() > 0 and str(entrada[0][0]).begins_with("toque_") and _dedo == "" and toque and toque.visible:
 		_dedo = str(entrada[0][0]).substr(6)
 		_tocar(_dedo, true)
-	var inter := _apertada("interagir") or (jog_modo == "topdown" and _apertada("pular"))
+	var inter := _apertada("interagir")
+	if jog_modo == "topdown" and not inter:  # 018: visto de cima, Espaço e Z agem; o ↑ e o W, que também pulam, só andam
+		inter = _apertada("pular") if entrada.size() > 0 else Input.is_action_pressed("usar")
 	var apertou := inter and not _inter_antes
 	_inter_antes = inter
 	if toque and toque.usar("interagir"):  # M10: o toque rápido em Ação (encosta e solta no mesmo quadro)
