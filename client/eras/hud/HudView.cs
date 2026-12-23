@@ -17,7 +17,7 @@ public partial class HudView : Control
     private readonly UiKit _kit;
     private ColorRect _lifeEmpty = null!, _domEmpty = null!;
     private Label _lifeText = null!, _domText = null!, _questName = null!, _questStep = null!;
-    private Control _quest = null!;
+    private Control _quest = null!, _bag = null!;
     private double _tick;
 
     public GameLog Log { get; private set; } = null!;
@@ -69,6 +69,7 @@ public partial class HudView : Control
         bag.AddChild(key);
         key.SetDeferred(Control.PropertyName.Size, new Vector2(14, 13));   // o Label nasce com a altura da fonte padrão
         AddChild(bag);
+        _bag = bag;
 
         Log = new GameLog(_cfg.LogLines, _cfg.LogSeconds) { Position = new Vector2(8, 220), Size = new Vector2(200, 100) };
         AddChild(Log);
@@ -77,6 +78,10 @@ public partial class HudView : Control
 
     public override void _Process(double delta)
     {
+        // a caixa de conversa cobre a mochila e o registro: eles somem, e o registro espera ela fechar para contar o tempo
+        bool walking = _jogo.Call("livre").AsBool();
+        _bag.Visible = Log.Visible = walking;
+        Log.ProcessMode = walking ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
         _tick += delta;
         if (_tick < 0.25)
             return;
