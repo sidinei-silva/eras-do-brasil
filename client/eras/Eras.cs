@@ -13,7 +13,7 @@ namespace Eras.Client;
 /// abertura, depois o menu.
 /// Para os testes: --eras-shot=arquivo.png e --eras-shot-after=segundos tiram uma foto e fecham;
 /// --eras-seek=segundos começa o vídeo da abertura dali; --eras-skip-opening vai direto ao menu;
-/// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter;
+/// --eras-new começa um jogo novo sem passar pelo menu; --eras-inventory abre o inventário depois dos Enter; --eras-inventory=item equipa ou tira;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
 /// --eras-event=chave abre a tela do evento (artesão, coleta, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
 /// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela;
@@ -32,6 +32,7 @@ public partial class Eras : Node
     private InventoryWindow? _inventory;
     private StationsConfig _stations = null!;
     private PlayState _play = null!;
+    private MapLook _look = null!;
     private Control? _modal;
     private bool _openingDone;
 
@@ -49,6 +50,7 @@ public partial class Eras : Node
         _kit = new UiKit(Jogo);
         _stations = StationsConfig.Load();
         _play = new PlayState(Jogo, _hudCfg);
+        AddChild(_look = new MapLook(Jogo, _play, _hudCfg, _kit));
         _ui = new CanvasLayer { Layer = 50 };
         AddChild(_ui);
         // o HUD fica na camada das telas do player (1), antes delas na árvore: o diálogo e o menu cobrem o HUD
@@ -101,7 +103,7 @@ public partial class Eras : Node
 
     public void OpenInventory()
     {
-        _inventory = new InventoryWindow(Jogo, _hudCfg, _kit);
+        _inventory = new InventoryWindow(_play, _hudCfg, _kit);
         _inventory.TreeExited += () => _inventory = null;
         HudBehind(_inventory);
         _ui.AddChild(_inventory);
@@ -238,7 +240,10 @@ public partial class Eras : Node
         if (thenEvent != null)
             OnEvent(thenEvent);
         if (Arg("eras-inventory") != null && _inventory == null)
+        {
             OpenInventory();
+            _inventory!.Try(Arg("eras-inventory")!);
+        }
         if (Arg("eras-auto") == null)
             return;
         if (_modal is CraftingWindow cw)

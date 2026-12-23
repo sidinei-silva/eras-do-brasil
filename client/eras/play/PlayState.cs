@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text;
 using Eras.Client.Hud;
 using Eras.Core.Combat;
@@ -53,7 +54,44 @@ public sealed class PlayState
         set => _jogo.Call("mudar_variavel", _hud.Weapon, value);
     }
 
-    public Loadout Loadout => Weapon == "" ? Loadout.Empty : Loadout.Empty.Equip(Content.Weapon(Weapon));
+    public string Armor
+    {
+        get => _jogo.Call("variavel", _hud.Armor).AsString();
+        set => _jogo.Call("mudar_variavel", _hud.Armor, value);
+    }
+
+    public Loadout Loadout => new(Weapon == "" ? null : Content.Weapon(Weapon), Armor == "" ? null : Content.Armor(Armor));
+
+    /// <summary>As camadas vestidas, de baixo para cima (decision:equipamento_sempre_visivel): armadura, depois arma.</summary>
+    public string[] Worn => [.. new[] { Armor, Weapon }.Where(id => id != "").Select(id => _hud.WornPrefix + id)];
+
+    /// <summary>Põe ou tira a peça da mão ou do corpo, e acerta a vida máxima. Vida cheia continua cheia.</summary>
+    public void Equip(string item, bool on)
+    {
+        bool full = Life >= Num(_hud.LifeMax);
+        if (Kind(item) == "weapon")
+            Weapon = on ? item : "";
+        else
+            Armor = on ? item : "";
+        int max = Loadout.ToFighter(Rules, "tocado", "Você").MaxHp;
+        _jogo.Call("mudar_variavel", _hud.LifeMax, max);
+        Life = full ? max : System.Math.Min(Life, max);
+    }
+
+    public bool IsEquipped(string item) => item != "" && (item == Weapon || item == Armor);
+
+    /// <summary>"weapon", "armor" ou "collectible", da ficha do item.</summary>
+    public string Kind(string id) => Field(id, "kind");
+
+    /// <summary>O texto para o jogador: o efeito da arma e da armadura; do material, para que serve.</summary>
+    public string Describe(string id) => Kind(id) is "weapon" or "armor" ? Field(id, "effect")
+        : _jogo.Call("ficha", "item:" + id).AsGodotDictionary().TryGetValue("summary", out var s) ? s.AsString() : "";
+
+    private string Field(string id, string key)
+    {
+        var f = _jogo.Call("ficha", "item:" + id).AsGodotDictionary();
+        return f.TryGetValue("fields", out var v) && v.AsGodotDictionary().TryGetValue(key, out var x) ? x.AsString() : "";
+    }
 
     public int Life
     {

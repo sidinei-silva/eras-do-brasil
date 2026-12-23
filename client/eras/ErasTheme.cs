@@ -17,6 +17,7 @@ public static class ErasTheme
     public static readonly Color Gold = new("#ffd58a");
     public static readonly Color Warn = new("#c4876a");   // falta material, intenção do inimigo
     public static readonly Color Shadow = new("#2b2230");
+    public static readonly Color SlotBorder = new("#5c4a58");   // a moldura dos espaços do kit
     public static readonly Color Life = new("#c9402e");   // a vida na luta
     public static readonly Color Good = new("#b3a851");   // sucesso na rolagem
 

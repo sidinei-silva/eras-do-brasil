@@ -20,6 +20,7 @@ public partial class CombatField : Control
 
     private readonly CombatStation _station;
     private readonly UiKit _kit;
+    private readonly string[] _worn;
     private readonly List<FighterView> _views = [];
     private Control _marks = null!;
     private CombatState? _s;
@@ -30,10 +31,11 @@ public partial class CombatField : Control
     public event Action<GridPos>? Clicked;
     public event Action<GridPos?>? Hovered;
 
-    public CombatField(CombatStation station, UiKit kit, Field field)
+    public CombatField(CombatStation station, UiKit kit, Field field, string[] worn)
     {
         _station = station;
         _kit = kit;
+        _worn = worn;
         FieldSize = new Vector2(field.Width, field.Height) * Cell;
     }
 
@@ -61,7 +63,7 @@ public partial class CombatField : Control
             AddChild(holder);
             Put(holder, o.Asset, At(new GridPos(o.X, o.Y)) + new Vector2(Cell / 2f, Cell - 6), true);
         }
-        Add(new FighterView(_kit, _station.PlayerSprite, _station.PlayerFrames, false));
+        Add(new FighterView(_kit, _station.PlayerSprite, _station.PlayerFrames, false, _worn));
         foreach (var e in _station.Enemies)
             Add(new FighterView(_kit, e.Sprite, e.Frames, true));
         MouseExited += () => SetHover(null);

@@ -15,6 +15,7 @@ public partial class FighterView : Control
 
     private readonly UiKit _kit;
     private readonly string _sprite;
+    private readonly string[] _worn;
     private readonly int[] _frames;
     private readonly bool _enemy;
     private TextureRect _art = null!;
@@ -25,12 +26,13 @@ public partial class FighterView : Control
     private int _hp, _max;
     private double _clock;
 
-    public FighterView(UiKit kit, string sprite, int[] frames, bool enemy)
+    public FighterView(UiKit kit, string sprite, int[] frames, bool enemy, string[]? worn = null)
     {
         _kit = kit;
         _sprite = sprite;
         _frames = frames;
         _enemy = enemy;
+        _worn = worn ?? [];
     }
 
     public override void _Ready()
@@ -38,7 +40,7 @@ public partial class FighterView : Control
         Size = new Vector2(Cell, Cell);
         MouseFilter = MouseFilterEnum.Ignore;
         var feet = new Vector2(Cell / 2f, Cell - 4);
-        var tex = _kit.Frame(_sprite, _frames[0]);
+        var tex = _kit.Dressed(_sprite, _worn, _frames[0]);
         _shadow = CombatField.Cast(tex, feet, Foot, _enemy);
         AddChild(_shadow);
         _art = new TextureRect { Texture = tex, FlipH = _enemy, Position = feet - Foot, MouseFilter = MouseFilterEnum.Ignore };
@@ -65,7 +67,7 @@ public partial class FighterView : Control
     public override void _Process(double delta)
     {
         _clock += delta;
-        _art.Texture = _kit.Frame(_sprite, _frames[(int)(_clock / 0.5) % _frames.Length]);
+        _art.Texture = _kit.Dressed(_sprite, _worn, _frames[(int)(_clock / 0.5) % _frames.Length]);
     }
 
     /// <summary>Acerta tudo pelo estado: a casa, a vida e a intenção.</summary>

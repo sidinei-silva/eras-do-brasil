@@ -1,21 +1,29 @@
 #nullable enable
+using System.Collections.Generic;
+using System.Linq;
+using Eras.Client.Play;
 using Godot;
 
 namespace Eras.Client.Hud;
 
 /// <summary>
-/// O inventário (tecla I): os itens do jogo com ícone e quantidade, lidos das variáveis do jogo da IDE, e a arma na
-/// mão. Abre por cima do mapa e trava o jogador enquanto está aberto; I ou Esc fecham.
+/// Personagem e mochila (tecla I): à esquerda o boneco vestido, as peças equipadas e os números que saem delas; à direita
+/// os itens, com a descrição do escolhido e o botão de equipar. Trava o mapa enquanto está aberta; I ou Esc fecham.
 /// </summary>
 public partial class InventoryWindow : Control
 {
-    private readonly Node _jogo;
+    private const int Slot = 28;
+    private const int IdleFrame = 0;   // o corpo parado, de frente
+
+    private readonly PlayState _play;
     private readonly HudConfig _cfg;
     private readonly UiKit _kit;
+    private Control _content = null!;
+    private string _selected = "";
 
-    public InventoryWindow(Node jogo, HudConfig cfg, UiKit kit)
+    public InventoryWindow(PlayState play, HudConfig cfg, UiKit kit)
     {
-        _jogo = jogo;
+        _play = play;
         _cfg = cfg;
         _kit = kit;
     }
@@ -25,81 +33,189 @@ public partial class InventoryWindow : Control
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Theme = ErasTheme.Build();
         ErasTheme.Place(this, new ColorRect { Color = new Color(ErasTheme.Ink, 0.5f) });
-        const int cols = 5, slot = 28, gap = 4;
-        int rows = (_cfg.Items.Length + cols - 1) / cols;
-        int w = cols * slot + (cols - 1) * gap + 24, h = 24 + rows * (slot + gap) + 30;
         var panel = ErasTheme.Panel9(_kit.Frame(_cfg.Panel), _cfg.PanelMargin);
-        panel.Position = new Vector2((640 - w) / 2, (360 - h) / 2);
-        panel.Size = new Vector2(w, h);
+        panel.Position = new Vector2(70, 34);
+        panel.Size = new Vector2(500, 292);
         AddChild(panel);
-        var title = new Label { Text = "Inventário", Position = new Vector2(12, 6) };
-        title.AddThemeColorOverride("font_color", ErasTheme.Gold);
-        panel.AddChild(title);
-        var name = new Label { Position = new Vector2(12, h - 24), Size = new Vector2(w - 24, 12) };
-        name.AddThemeFontSizeOverride("font_size", 9);
-        panel.AddChild(name);
-        for (int i = 0; i < _cfg.Items.Length; i++)
-        {
-            var id = _cfg.Items[i];
-            var count = Count(id);
-            var pos = new Vector2(12 + (i % cols) * (slot + gap), 24 + (i / cols) * (slot + gap));
-            var cell = new TextureRect { Texture = _kit.Frame(_cfg.ItemSlot), Position = pos, FocusMode = FocusModeEnum.All };
-            panel.AddChild(cell);
-            var mark = new Panel { Size = new Vector2(slot, slot), Visible = false, MouseFilter = MouseFilterEnum.Ignore };
-            mark.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-            {
-                DrawCenter = false, BorderColor = ErasTheme.Gold, BorderWidthLeft = 1, BorderWidthTop = 1, BorderWidthRight = 1, BorderWidthBottom = 1
-            });
-            cell.FocusEntered += () => mark.Visible = true;
-            cell.FocusExited += () => mark.Visible = false;
-            cell.MouseEntered += cell.GrabFocus;
-            if (count > 0)   // espaço sem o item fica vazio
-                cell.AddChild(new TextureRect { Texture = _kit.Frame(_cfg.IconPrefix + id), Position = new Vector2(2, 2), MouseFilter = MouseFilterEnum.Ignore });
-            cell.AddChild(mark);
-            if (count > 0)
-            {
-                var n = new Label { Text = count.ToString(), Position = new Vector2(14, 14), Size = new Vector2(12, 12), HorizontalAlignment = HorizontalAlignment.Right };
-                n.AddThemeFontSizeOverride("font_size", 8);
-                n.AddThemeColorOverride("font_outline_color", ErasTheme.Ink);
-                n.AddThemeConstantOverride("outline_size", 3);
-                cell.AddChild(n);
-            }
-            var itemName = ItemName(id);
-            var label = count > 0 ? $"{itemName} · {count}" : "";
-            cell.FocusEntered += () => name.Text = label;
-            if (i == 0)
-                cell.CallDeferred(Control.MethodName.GrabFocus);
-        }
-        var weapon = _jogo.Call("variavel", _cfg.Weapon).AsString();
-        var hand = new Label { Text = "Na mão: " + (weapon == "" ? "nada" : ItemName(weapon)), Position = new Vector2(12, h - 13) };
-        hand.AddThemeFontSizeOverride("font_size", 9);
-        hand.AddThemeColorOverride("font_color", ErasTheme.Dim);
-        panel.AddChild(hand);
-        SetPlayerFrozen(true);
+        _content = new Control { Position = panel.Position, Size = panel.Size, MouseFilter = MouseFilterEnum.Ignore };
+        AddChild(_content);
+        _selected = Bag().Select(i => i.id).FirstOrDefault("");
+        Rebuild();
+        GetTree().Paused = true;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
     }
 
-    public override void _ExitTree() => SetPlayerFrozen(false);
+    public override void _ExitTree() => GetTree().Paused = false;
 
     public override void _Input(InputEvent e)
     {
-        if (e is InputEventKey { Pressed: true, Echo: false } k && k.Keycode is Key.I or Key.Escape)
-        {
-            GetViewport().SetInputAsHandled();
+        if (e is not InputEventKey { Pressed: true, Echo: false } k)
+            return;
+        if (k.Keycode is Key.I or Key.Escape)
             QueueFree();
+        else if (k.Keycode is Key.Enter && CanEquip(_selected))
+            Equip(_selected, !_play.IsEquipped(_selected));
+        else
+            return;
+        GetViewport().SetInputAsHandled();
+    }
+
+    /// <summary>O que está na mochila: o que se carrega, menos a unidade equipada.</summary>
+    private IEnumerable<(string id, int count)> Bag()
+    {
+        var inv = _play.ReadInventory();
+        return _cfg.Items.Select(id => (id, inv.Count(id) - (_play.IsEquipped(id) ? 1 : 0))).Where(i => i.Item2 > 0);
+    }
+
+    /// <summary>Teste: escolhe o item e equipa, como o botão.</summary>
+    public void Try(string id)
+    {
+        if (CanEquip(id))
+            Equip(id, !_play.IsEquipped(id));
+    }
+
+    private bool CanEquip(string id) => id != "" && _play.Kind(id) is "weapon" or "armor";
+
+    private void Equip(string id, bool on)
+    {
+        _play.Equip(id, on);
+        _selected = id;
+        Rebuild();
+    }
+
+    private void Rebuild()
+    {
+        foreach (var c in _content.GetChildren())
+            c.QueueFree();
+        Text(16, 10, 160, "Personagem", ErasTheme.Gold, 12);
+        Text(282, 10, 100, "Mochila", ErasTheme.Gold, 12);
+        Text(375, 11, 100, "Fechar (Esc)", ErasTheme.Dim, 9).HorizontalAlignment = HorizontalAlignment.Right;
+        Line(268, 12, 1, 266);
+        Character();
+        Numbers();
+        Items();
+        Details();
+    }
+
+    private void Character()
+    {
+        if (_kit.Dressed(_cfg.Body, _play.Worn, IdleFrame) is { } body)
+            _content.AddChild(new TextureRect
+            {
+                Texture = body, Position = new Vector2(56, 30), Size = new Vector2(128, 128), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                TextureFilter = TextureFilterEnum.Nearest, MouseFilter = MouseFilterEnum.Ignore
+            });
+        Worn(20, 38, "Capacete", "");
+        Worn(20, 82, "Peitoral", _play.Armor);
+        Worn(20, 126, "Botas", "");
+        Worn(192, 38, "Mão principal", _play.Weapon);
+        Worn(192, 82, "Mão secundária", "");
+    }
+
+    private void Worn(float x, float y, string name, string item)
+    {
+        var cell = Cell(x, y, item, 1);
+        cell.TooltipText = item == "" ? "" : _play.ItemName(item);
+        Text(x - 26, y + Slot, 80, name, ErasTheme.Dim, 8).HorizontalAlignment = HorizontalAlignment.Center;
+    }
+
+    private void Numbers()
+    {
+        var gear = _play.Loadout;
+        var (f, hp) = _play.Fighter();
+        Line(16, 174, 240, 1);
+        Number(20, "Vida", $"{hp}/{f.MaxHp}");
+        Number(102, "Defesa", f.Defense.ToString());
+        Number(184, "Dano", f.Damage.ToString());
+        (string name, int value)[] all = [("Força Bruta", gear.ForcaBruta), ("Astúcia", 0), ("Vigor", gear.Vigor), ("Conhecimento", 0), ("Sabedoria Ancestral", 0), ("Presença", 0)];
+        for (int i = 0; i < all.Length; i++)
+        {
+            float x = 20 + i % 2 * 122, y = 200 + i / 2 * 16;
+            Text(x, y, 100, all[i].name, all[i].value > 0 ? ErasTheme.Text : ErasTheme.Dim, 9);
+            Text(x + 76, y, 30, all[i].value.ToString(), all[i].value > 0 ? ErasTheme.Gold : ErasTheme.Dim, 9).HorizontalAlignment = HorizontalAlignment.Right;
+        }
+        Text(20, 256, 240, "Clique numa peça para ver ou tirar.", ErasTheme.Dim, 9);
+    }
+
+    private void Number(float x, string name, string value)
+    {
+        var l = Text(x, 180, 80, name, ErasTheme.Text, 9);
+        Text(x + l.GetThemeFont("font").GetStringSize(name + " ", fontSize: 9).X, 180, 60, value, ErasTheme.Gold, 9);
+    }
+
+    private void Items()
+    {
+        const int cols = 6, step = 33;
+        var items = Bag().ToList();
+        for (int i = 0; i < _cfg.BagSlots; i++)
+        {
+            var (id, count) = i < items.Count ? items[i] : ("", 0);
+            Cell(282 + i % cols * step, 38 + i / cols * step, id, count);
         }
     }
 
-    private void SetPlayerFrozen(bool on) => GetTree().Paused = on;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
-
-    private int Count(string id)
+    private void Details()
     {
-        var v = _jogo.Call("variavel", _cfg.ItemVarPrefix + id);
-        return v.VariantType is Variant.Type.Int or Variant.Type.Float ? (int)v.AsDouble() : 0;
+        Line(282, 144, 193, 1);
+        if (_selected == "")
+        {
+            Text(282, 154, 193, "A mochila está vazia.", ErasTheme.Dim, 9);
+            return;
+        }
+        string kind = _play.Kind(_selected);
+        Cell(282, 154, _selected, 1, marked: false);
+        Text(318, 153, 157, _play.ItemName(_selected), ErasTheme.Gold, 11);
+        Text(318, 168, 157, kind switch { "weapon" => "Arma", "armor" => "Armadura", _ => "Material" }, ErasTheme.Dim, 9);
+        var body = Text(282, 190, 193, _play.Describe(_selected), ErasTheme.Text, 9);
+        body.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        body.SetDeferred(Control.PropertyName.Size, new Vector2(193, 50));   // a largura mínima só cai no quadro seguinte
+        if (!CanEquip(_selected))
+            return;
+        bool on = _play.IsEquipped(_selected);
+        string item = _selected;
+        var b = new Button { Text = on ? "Tirar (Enter)" : "Equipar (Enter)", Position = new Vector2(282, 252), FocusMode = FocusModeEnum.None };
+        b.AddThemeFontSizeOverride("font_size", 9);
+        b.Pressed += () => Equip(item, !on);
+        _content.AddChild(b);
+        b.Size = new Vector2(100, 20);   // depois do tema: antes, a fonte padrão estica o botão
     }
 
-    private string ItemName(string id)
+    /// <summary>Um espaço com o item; clicar escolhe. O escolhido leva a moldura dourada.</summary>
+    private TextureRect Cell(float x, float y, string id, int count, bool marked = true)
     {
-        var f = _jogo.Call("ficha", "item:" + id).AsGodotDictionary();
-        return f.TryGetValue("name", out var n) ? n.AsString() : id;
+        var cell = new TextureRect { Texture = _kit.Frame(_cfg.ItemSlot), Position = new Vector2(x, y) };
+        _content.AddChild(cell);
+        if (id == "")
+            return cell;
+        cell.AddChild(new TextureRect { Texture = _kit.Frame(_cfg.IconPrefix + id), Position = new Vector2(2, 2), MouseFilter = MouseFilterEnum.Ignore });
+        if (count > 1)
+        {
+            var n = Text(14, 15, 12, count.ToString(), ErasTheme.Text, 8, cell);
+            n.HorizontalAlignment = HorizontalAlignment.Right;
+            n.AddThemeColorOverride("font_outline_color", ErasTheme.Ink);
+            n.AddThemeConstantOverride("outline_size", 3);
+        }
+        if (marked && id == _selected)
+            cell.AddChild(new ReferenceRect { EditorOnly = false, BorderColor = ErasTheme.Gold, BorderWidth = 1, Size = new Vector2(Slot, Slot), MouseFilter = MouseFilterEnum.Ignore });
+        cell.GuiInput += e =>
+        {
+            if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                return;
+            _selected = id;
+            Rebuild();
+        };
+        return cell;
+    }
+
+    private void Line(float x, float y, float w, float h) =>
+        _content.AddChild(new ColorRect { Color = ErasTheme.Border, Position = new Vector2(x, y), Size = new Vector2(w, h), MouseFilter = MouseFilterEnum.Ignore });
+
+    private Label Text(float x, float y, float width, string text, Color color, int size, Control? parent = null)
+    {
+        var l = new Label { Text = text, Position = new Vector2(x, y), MouseFilter = MouseFilterEnum.Ignore };
+        l.AddThemeFontSizeOverride("font_size", size);
+        l.AddThemeColorOverride("font_color", color);
+        (parent ?? _content).AddChild(l);
+        l.Size = new Vector2(width, 12);
+        return l;
     }
 }

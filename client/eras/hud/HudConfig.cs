@@ -7,13 +7,14 @@ namespace Eras.Client.Hud;
 
 /// <summary>
 /// O HUD (data/hud.json, embutido no assembly): as variáveis do jogo da IDE que ele lê, os itens do inventário
-/// (item X → variável ItemVarPrefix+X e ícone IconPrefix+X), os espaços de habilidade e as peças do kit de interface.
+/// (item X → variável ItemVarPrefix+X e ícone IconPrefix+X), os
+/// espaços da mochila, o corpo do personagem com as camadas de equipamento (WornPrefix+X) e as peças do kit de interface.
 /// </summary>
 public sealed record HudConfig(
-    string Life, string LifeMax, string Dom, string DomMax, string Weapon,
+    string Life, string LifeMax, string Dom, string DomMax, string Weapon, string Armor,
     string[] Items, string ItemVarPrefix, string IconPrefix,
-    int SkillSlots, int LockedSlots,
-    string Bar, string Panel, int PanelMargin, string SkillSlot, string ItemSlot, string BagIcon, string QuestMark,
+    int BagSlots, string Body, string WornPrefix,
+    string Bar, string Panel, int PanelMargin, string SkillSlot, string ItemSlot, string BagIcon, string DefendIcon, string QuestMark,
     int LogLines, double LogSeconds)
 {
     public static HudConfig Load()

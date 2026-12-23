@@ -13,6 +13,10 @@ public sealed class UiKit
 {
     private readonly Node _jogo;
     private readonly Dictionary<string, Texture2D[]> _cache = new();
+    private readonly Dictionary<string, Sheet?> _sheets = new();
+    private readonly Dictionary<string, Texture2D[]> _dressed = new();
+
+    private sealed record Sheet(Image Image, List<Rect2> Rects);
 
     public UiKit(Node jogo) => _jogo = jogo;
 
@@ -33,17 +37,67 @@ public sealed class UiKit
         return index < f.Length ? f[index] : null;
     }
 
-    private Texture2D[] Load(string reference)
+    /// <summary>
+    /// Um quadro do corpo com as camadas de equipamento por cima (decision:equipamento_sempre_visivel). As folhas têm os
+    /// mesmos quadros; camada sem arte é pulada.
+    /// </summary>
+    public Texture2D? Dressed(string body, string[] worn, int index)
+    {
+        if (worn.Length == 0)
+            return Frame(body, index);
+        var key = body + "+" + string.Join("+", worn);
+        if (!_dressed.TryGetValue(key, out var frames))
+        {
+            var atlas = DressedSheet(body, worn);
+            frames = atlas == null ? [] : Cut(atlas, Read(body)!.Rects);
+            _dressed[key] = frames;
+        }
+        return index < frames.Length ? frames[index] : null;
+    }
+
+    /// <summary>A folha inteira do corpo vestido, ou null se o corpo não tiver folha.</summary>
+    public Texture2D? DressedSheet(string body, string[] worn)
+    {
+        if (Read(body) is not { } b)
+            return null;
+        var img = (Image)b.Image.Duplicate();
+        foreach (var w in worn)
+            if (Read(w) is { } layer && layer.Image.GetSize() == img.GetSize())
+                img.BlendRect(layer.Image, new Rect2I(Vector2I.Zero, img.GetSize()), Vector2I.Zero);
+        return ImageTexture.CreateFromImage(img);
+    }
+
+    private static Texture2D[] Cut(Texture2D atlas, List<Rect2> rects)
+    {
+        if (rects.Count == 0)
+            return [atlas];
+        var frames = new Texture2D[rects.Count];
+        for (int k = 0; k < rects.Count; k++)
+            frames[k] = new AtlasTexture { Atlas = atlas, Region = rects[k] };
+        return frames;
+    }
+
+    private Texture2D[] Load(string reference) =>
+        Read(reference) is { } s ? Cut(ImageTexture.CreateFromImage(s.Image), s.Rects) : [];
+
+    private Sheet? Read(string reference)
+    {
+        if (!_sheets.TryGetValue(reference, out var s))
+            _sheets[reference] = s = ReadSheet(reference);
+        return s;
+    }
+
+    private Sheet? ReadSheet(string reference)
     {
         var ficha = _jogo.Call("ficha", reference).AsGodotDictionary();
         if (!ficha.TryGetValue("sprite", out var sv))
-            return [];
+            return null;
         var sprite = sv.AsGodotDictionary();
         var png = Bytes(sprite.TryGetValue("image", out var i) ? i.AsString() : "");
         var img = new Image();
         if (png.Length == 0 || img.LoadPngFromBuffer(png) != Error.Ok)
-            return [];
-        var sheet = ImageTexture.CreateFromImage(img);
+            return null;
+        img.Convert(Image.Format.Rgba8);
         var data = Bytes(sprite.TryGetValue("data", out var d) ? d.AsString() : "");
         var rects = new List<Rect2>();
         if (data.Length > 0)
@@ -62,12 +116,7 @@ public sealed class UiKit
                 }
             }
         }
-        if (rects.Count == 0)
-            return [sheet];
-        var outFrames = new Texture2D[rects.Count];
-        for (int k = 0; k < rects.Count; k++)
-            outFrames[k] = new AtlasTexture { Atlas = sheet, Region = rects[k] };
-        return outFrames;
+        return new Sheet(img, rects);
     }
 
     private static IEnumerable<JsonElement> EnumerateValues(JsonElement obj)

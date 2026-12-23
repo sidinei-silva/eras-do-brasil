@@ -53,7 +53,7 @@ public partial class HudView : Control
         // os menus: só o que se abre andando (habilidade é da luta: decision:habilidades_so_na_luta)
         var bag = new TextureButton
         {
-            TextureNormal = _kit.Frame(_cfg.ItemSlot), FocusMode = FocusModeEnum.None, TooltipText = "Mochila (I)",
+            TextureNormal = _kit.Frame(_cfg.ItemSlot), FocusMode = FocusModeEnum.None, TooltipText = "Personagem e mochila (I)",
         };
         var slot = bag.TextureNormal?.GetSize() ?? new Vector2(28, 28);
         bag.Position = new Vector2(640 - 8, 360 - 8) - slot;
