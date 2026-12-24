@@ -968,3 +968,11 @@ magick in.png -resize 1000x -colors 128 -strip out.png
   - **Mundo vivo, primeira amostra** (`data/life.json`): o Mestre Nonato alterna o posto e a fogueira; o Bento, outro tocado, faz
     a rota dele e conversa com o mestre. Depois do teiú, a rota e as falas mudam.
   - **Falta:** o Sidinei aprovar, testar no Windows e a E9. Problemas 019 e 020 da IDE.
+- 24/12/2026 — **Retorno do Sidinei: andar na luta, alcance do golpe e a abertura para a equipe de arte.**
+  - **Andar:** ele deslizava 3 casas em 0,28 s. Agora anda casa por casa, desviando dos obstáculos, com seis quadros próprios
+    (`advance_side`), arma em guarda e som de passo. Vale para toda arma e armadura.
+  - **Alcance:** o golpe e as habilidades de ataque só liberam ao alcance da arma; o clique não emenda mais andar e golpear.
+  - **Abertura:** a equipe devolveu o conjunto (3,0 de 5): refazer 03, 04, 06 e 08 e retocar as outras, com moldes fixos da
+    Árvore, do Agripino e dos encantados. Parecer em `cutscenes/opening/parecer_equipe_24dez.md` do conteúdo.
+  - **Prova:** 55 conferências, 0 falhas no Linux exportado; 102 testes de regra.
+  - **Falta:** o Sidinei escolher o tamanho do pixel da abertura; depois, a cena 03 como piloto.
