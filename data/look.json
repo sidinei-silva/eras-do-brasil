@@ -8,7 +8,7 @@
     {
       "Name": "Pele", "Var": "$pele", "Default": 2,
       "Swaps": [
-        { "From": ["A9744F", "8C5236"], "To": [0, 1], "MinY": 19, "MaxY": 63, "OnGear": true },
+        { "From": ["A9744F", "8C5236"], "To": [0, 1], "MinY": 8, "MaxY": 63, "OnGear": true },
         { "From": ["A8703E", "A8683F", "8F5E42", "7E3C28", "8A4228"], "To": [0, 0, 1, 2, 2], "MinY": 21, "MaxY": 48 },
         { "From": ["A8703E", "A8683F", "8F5E42"], "To": [0, 0, 1], "MinY": 49, "MaxY": 63 },
         { "From": ["26262F"], "To": [3], "MinY": 21, "MaxY": 24 },

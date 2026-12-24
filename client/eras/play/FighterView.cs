@@ -13,6 +13,7 @@ namespace Eras.Client.Play;
 public partial class FighterView : Control
 {
     private const int Cell = CombatField.Cell, BarWidth = 36, BarHeight = 8;
+    private static readonly Vector2 BarPlace = new((Cell - BarWidth) / 2f, Cell - 3);
     private static readonly Vector2 Foot = new(32, 56);   // o pé no quadro 64×64
 
     private readonly UiKit _kit;
@@ -27,7 +28,7 @@ public partial class FighterView : Control
     private int _hp, _max;
     private double _clock;
     private Clip? _clip;
-    private bool _loop = true, _left, _braced, _down;
+    private bool _loop = true, _left, _braced, _down, _walking;
     private float _pace = 1;
     private Vector2 _home;
 
@@ -49,7 +50,7 @@ public partial class FighterView : Control
         AddChild(_shadow);
         _art = new TextureRect { Texture = tex, FlipH = _enemy, Position = feet - Foot, MouseFilter = MouseFilterEnum.Ignore };
         AddChild(_art);
-        _bar = new Control { Position = new Vector2((Cell - BarWidth) / 2f, Cell - 3), Size = new Vector2(BarWidth, BarHeight), MouseFilter = MouseFilterEnum.Ignore };
+        _bar = new Control { Position = BarPlace, Size = new Vector2(BarWidth, BarHeight), MouseFilter = MouseFilterEnum.Ignore };
         _bar.ZIndex = 15;   // a cabeça de quem está na casa de baixo não cobre a vida
         AddChild(_bar);
         _bar.AddChild(new ColorRect { Color = ErasTheme.Ink, Size = _bar.Size, MouseFilter = MouseFilterEnum.Ignore });
@@ -73,6 +74,8 @@ public partial class FighterView : Control
     public override void _Process(double delta)
     {
         _clock += delta * _pace;
+        if (!_walking)
+            _bar.Position = BarPlace + _home - Position;   // a barra fica na casa: não cobre a do outro no avanço
         _shadow.Texture = _art.Texture = _kit.Dressed(_sprite, _worn, _clip?.At(_clock, _loop) ?? 0);
     }
 
@@ -129,6 +132,9 @@ public partial class FighterView : Control
         _ => "chega"
     };
 
+    /// <summary>Esconde a intenção enquanto o golpe acontece; o fim da ação a traz de volta.</summary>
+    public void Hush() => _intent.Visible = false;
+
     /// <summary>Firma a defesa (ou se enrosca) já, sem esperar o fim do turno.</summary>
     public void Brace()
     {
@@ -145,8 +151,10 @@ public partial class FighterView : Control
             Face(to);
         Pose(pushed ? "hurt" : "walk", true, 1.6f);
         _home = CombatField.At(to);
+        (_walking, _bar.Position) = (true, BarPlace);
         var t = CreateTween();
         t.TweenProperty(this, "position", _home, seconds);
+        t.TweenCallback(Callable.From(() => _walking = false));
         t.TweenCallback(Callable.From(Rest));
         return t;
     }
@@ -158,6 +166,7 @@ public partial class FighterView : Control
     public async Task Attack(GridPos at, bool second, bool heavy)
     {
         _intent.Visible = false;
+        ZIndex = 25;                               // a lâmina e o rastro passam na frente de quem apanha
         Face(at);
         string n = second && _kit.Clip(_sprite, "attack2_side") != null ? "2" : "";
         float pace = heavy ? 0.55f : 1;
@@ -178,6 +187,7 @@ public partial class FighterView : Control
         back.TweenInterval(_clip!.Length);
         back.TweenProperty(this, "position", _home, 0.16).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
         back.Parallel().TweenCallback(Callable.From(Rest));
+        back.TweenCallback(Callable.From(() => ZIndex = 1 + At.Y));
     }
 
     /// <summary>Apanha: clareia, dobra o corpo e recua na direção do golpe.</summary>

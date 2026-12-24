@@ -141,11 +141,20 @@ public partial class CombatWindow : Control
         GetViewport().SetInputAsHandled();
     }
 
-    /// <summary>Teste: joga a luta sozinho, lendo as intenções, até acabar.</summary>
-    public async Task AutoPlay()
+    /// <summary>
+    /// Teste: joga a luta sozinho, lendo as intenções, até acabar. <paramref name="skills"/>: também defende uma vez e usa
+    /// cada habilidade assim que ela alcança, para ver todos os golpes numa luta só.
+    /// </summary>
+    public async Task AutoPlay(bool skills = false)
     {
+        int next = -1, count = _s.Player.Stats.Skills.Length;   // -1 é a defesa
         while (_s.Outcome == CombatOutcome.Ongoing)
-            await Run(Simulation.Next(_s, FightPolicy.Reader));
+        {
+            var show = !skills || next >= count ? null : next < 0 ? CombatRules.Defend(_s) : CombatRules.UseSkill(_s, next, Nearest());
+            if (show is { Ok: true })
+                next++;
+            await Run(show is { Ok: true } ? show : Simulation.Next(_s, FightPolicy.Reader));
+        }
         GD.Print($"ERAS luta {_s.Outcome} rodadas={_s.Round} vida={_s.Player.Hp}");
     }
 
@@ -339,6 +348,7 @@ public partial class CombatWindow : Control
             _roll.Idle(e.Skill is { } skill ? $"{skill}: sem teste" : "Bote: não rola acerto");
         var target = _field[e.Victim].At;
         bool heavy = e.Skill != null || e.Roll?.Degree == Degree.CritSuccess;
+        _field[e.Victim].Hush();
         await _field[e.Actor].Attack(target, second: e.Actor == 0 && _s.AttacksThisTurn > 0, heavy);
         if (!IsInstanceValid(this) || !IsInsideTree())
             return;
