@@ -952,3 +952,8 @@ magick in.png -resize 1000x -colors 128 -strip out.png
 - 23/12/2026 — **As duas votações pedidas pelo Sidinei** (três agentes em cada, com pesquisa na web). Coop de 2 a 4 com solo
   completo: 3 a 0 (`decision:open_coop_or_mmo`). Manter C# e PC, e decidir a web antes da fatia 2: 3 a 0
   (`decision:open_web_sem_csharp`). As duas esperam a decisão dele.
+- 24/12/2026 — **Coop decidido e E8: a prova da fatia.**
+  - **Coop**, com o jogo completo sozinho, que é como o Sidinei joga quase sempre. O mundo persistente e vivo do MMO vem de NPCs
+    (`system:mundo_vivo`, proposta). A web tende a não existir; ele ainda avalia.
+  - **A prova** está em `docs/plano/prova-fatia-1.md`, com as fotos. O vídeo (2 min) foi para o Sidinei e não entra no git.
+  - **Falta:** ele aprovar a prova, e a E9.
