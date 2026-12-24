@@ -11,6 +11,7 @@
     <EmbeddedResource Include="../data/hud.json" LogicalName="data/hud.json" />
     <EmbeddedResource Include="../data/stations.json" LogicalName="data/stations.json" />
     <EmbeddedResource Include="../data/look.json" LogicalName="data/look.json" />
+    <EmbeddedResource Include="../data/life.json" LogicalName="data/life.json" />
     <EmbeddedResource Include="../data/skills.json" LogicalName="data/skills.json" />
     <EmbeddedResource Include="../data/rules.json" LogicalName="data/rules.json" />
   </ItemGroup>

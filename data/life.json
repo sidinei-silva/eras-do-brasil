@@ -1,0 +1,60 @@
+{
+  "Hold": 44,
+  "Hear": 70,
+  "Seconds": 4.5,
+  "Chatter": 9,
+  "People": [
+    {
+      "Object": "artesao",
+      "Speed": 26,
+      "Gear": [],
+      "Look": [],
+      "Routines": [
+        {
+          "When": "",
+          "Stops": [
+            { "Path": [[2040, 960]], "Seconds": 40, "Facing": "left" },
+            { "Path": [[1980, 1022]], "Seconds": 26, "Facing": "left" }
+          ]
+        }
+      ],
+      "Lines": [
+        { "When": "", "Text": ["Ferro bom é o que volta pra mão da gente.", "O fogo apagou faz tempo. Ainda assim eu sento perto."] },
+        { "When": "$teiu_limpo", "Text": ["O terreiro calou. Hoje eu durmo.", "Limpou o teiú com facão rústico? Então o facão prestou."] }
+      ]
+    },
+    {
+      "Object": "bento",
+      "Speed": 48,
+      "Gear": ["asset:facao_rustico"],
+      "Look": [4, 2, 2, 1],
+      "Routines": [
+        {
+          "When": "",
+          "Stops": [
+            { "Path": [[1560, 500]], "Seconds": 14, "Facing": "up" },
+            { "Path": [[1660, 560], [1790, 650], [1880, 790], [1900, 940], [1890, 1024]], "Seconds": 34, "Facing": "right" },
+            { "Path": [[1900, 940], [1880, 790], [1790, 650], [1660, 560], [1620, 440]], "Seconds": 12, "Facing": "left" }
+          ]
+        },
+        {
+          "When": "$teiu_limpo",
+          "Stops": [
+            { "Path": [[1660, 560], [1790, 650], [1880, 790], [1900, 940], [1890, 1024]], "Seconds": 34, "Facing": "right" },
+            { "Path": [[1960, 960], [2130, 930], [2280, 860], [2440, 790], [2440, 630], [2520, 600], [2590, 470]], "Seconds": 16, "Facing": "up" },
+            { "Path": [[2520, 600], [2440, 630], [2440, 790], [2280, 860], [2130, 930], [1960, 960], [1890, 1024]], "Seconds": 24, "Facing": "right" },
+            { "Path": [[1900, 940], [1880, 790], [1790, 650], [1660, 560], [1560, 500]], "Seconds": 14, "Facing": "up" }
+          ]
+        }
+      ],
+      "Lines": [
+        { "When": "", "Text": ["Também acordou agora? Eu já perdi a conta dos dias.", "Achei fibra boa lá em cima, perto do lajedo.", "Tem um teiú rachado depois da porteira. Eu não vou lá não."] },
+        { "When": "$teiu_limpo", "Text": ["Passei no terreiro. O teiú me viu e correu, manso. Foi você?", "Depois que você limpou o terreiro, dá pra ir mais longe.", "Vou contar essa do teiú pra quem chegar."] }
+      ]
+    }
+  ],
+  "Chats": [
+    { "When": "", "Lines": [["bento", "Mestre, esse facão tá cego."], ["artesao", "Cego tá quem bate em pedra."], ["bento", "A pedra que apareceu na frente."], ["artesao", "Hum."]] },
+    { "When": "$teiu_limpo", "Lines": [["bento", "Mestre, o terreiro tá limpo!"], ["artesao", "Eu ouvi. O facão fui eu que fiz."], ["bento", "E o braço foi seu também?"], ["artesao", "O braço foi de quem acordou hoje."]] }
+  ]
+}

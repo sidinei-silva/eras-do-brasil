@@ -17,8 +17,9 @@ namespace Eras.Client;
 /// --eras-inventory abre o inventário depois dos Enter; --eras-inventory=item equipa ou tira;
 /// --eras-log=texto escreve no registro; --eras-enter=n aperta Enter n vezes (passa o diálogo);
 /// --eras-event=chave abre a tela do evento (artesão, coleta, luta) como se o mapa o rodasse; --eras-set=$a=1;$b=x muda variáveis;
+/// --eras-at=x,y põe o jogador nesse ponto do mapa;
 /// --eras-auto fabrica ou joga a luta sozinho; --eras-auto=abrir só aceita a luta e para nela;
-/// --eras-auto=fim joga e para no resultado; --eras-prova=pasta joga a fatia inteira (Walkthrough).
+/// --eras-auto=fim joga e para no resultado (=golpes usa também a defesa e as habilidades); --eras-prova=pasta joga a fatia inteira (Walkthrough).
 /// Os mesmos argumentos podem vir na variável de ambiente ERAS_ARGS (para o Jogar da IDE).
 /// </summary>
 public partial class Eras : Node
@@ -54,6 +55,7 @@ public partial class Eras : Node
         _play = new PlayState(Jogo, _hudCfg);
         AddChild(new Sound(Jogo));
         AddChild(_look = new MapLook(Jogo, _play, _hudCfg, _kit));
+        AddChild(new MapLife(Jogo, _play, _hudCfg, _kit));
         _ui = new CanvasLayer { Layer = 50 };
         AddChild(_ui);
         // o HUD fica na camada das telas do player (1), antes delas na árvore: o diálogo e o menu cobrem o HUD
@@ -236,6 +238,8 @@ public partial class Eras : Node
                     if (kv.Split('=', 2) is [var k, var v])
                         Jogo.Call("mudar_variavel", k, v == "true" ? true : v == "false" ? false
                             : double.TryParse(v, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : v);
+            if (Arg("eras-at")?.Split(',') is [var ax, var ay] && Jogo.Call("jogador").AsGodotObject() is Node2D who)
+                who.Position = new Vector2(ax.ToInt(), ay.ToInt());
             if (Arg("eras-log") is { } t)
                 foreach (var line in t.Split('|'))
                     Log(line);
@@ -309,8 +313,8 @@ public partial class Eras : Node
                 return;
             if (Arg("eras-auto") == "abrir")
                 return;
-            await fight.AutoPlay();
-            if (Arg("eras-auto") == "fim")
+            await fight.AutoPlay(Arg("eras-auto") == "golpes");
+            if (Arg("eras-auto") is "fim" or "golpes")
                 return;
             await ToSignal(GetTree().CreateTimer(2.0), SceneTreeTimer.SignalName.Timeout);
             fight.Finish();

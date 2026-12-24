@@ -18,7 +18,7 @@ public partial class Walkthrough : Node
     private static readonly (string id, Vector2 at)[] Materials =
         [("galho", new(980, 420)), ("galho", new(1120, 560)), ("galho", new(1560, 300)), ("pedra", new(1180, 300)),
          ("fibra", new(1020, 300)), ("fibra", new(1320, 600)), ("fibra", new(1640, 480))];
-    private static readonly Vector2 Path0 = new(1250, 708), Artisan = new(2040, 960), Gate = new(2440, 734), Arena = new(2540, 580), Bag = new(2700, 440), Exit = new(2700, 256);
+    private static readonly Vector2 Path0 = new(1250, 708), Gate = new(2440, 734), Arena = new(2540, 580), Bag = new(2700, 440), Exit = new(2700, 256);
 
     private readonly Node _jogo;
     private readonly CanvasLayer _ui;
@@ -111,9 +111,9 @@ public partial class Walkthrough : Node
         Check(Step("s3"), "o material fecha o s2");
 
         // s3: o artesão
-        await GoTo(Artisan + new Vector2(-40, 0), 40);
+        await GoTo(Artisan() + new Vector2(-40, 0), 40);
         await Talk();
-        await Interact(Artisan);
+        await Interact(Artisan());
         await Until(() => Find<CraftingWindow>() != null, "falar com o Mestre Nonato abre a encomenda");
         await Wait(0.5);
         await Shot("artesao");
@@ -201,6 +201,20 @@ public partial class Walkthrough : Node
         Check(!Free(), "a saída está na névoa e a Margarida avisa");
         await Talk();
         await SaveAndLoad();
+
+        // o mundo vivo: de volta ao acampamento, o Mestre Nonato já sabe do teiú e o Bento fez a rota dele
+        var bento = Player().GetParent().GetNode<Node2D>("bento");
+        var left = bento.Position;
+        await GoTo(Artisan() + new Vector2(-40, 0), 30);
+        await Wait(0.6);
+        await Shot("mundo_vivo");
+        await Until(() => bento.Position.DistanceTo(left) > 50, "o Bento cumpre a rota dele sozinho", 45);
+        await Interact(Artisan());
+        await Until(() => Find<CraftingWindow>() != null, "falar com o artesão onde ele estiver abre a encomenda");
+        await Wait(0.4);
+        await Shot("artesao_depois");
+        Check(Find<CraftingWindow>()!.Speech.Contains("teiú"), "a fala do artesão muda depois do teiú");
+        await Tap(Key.Escape);
         Say($"quadro mais lento no mapa: {_slowest * 1000:0} ms");
     }
 
@@ -249,6 +263,7 @@ public partial class Walkthrough : Node
 
     // --- o que o jogo diz ---
 
+    private Vector2 Artisan() => Player().GetParent().GetNode<Node2D>("artesao").Position;   // ele anda
     private CharacterBody2D Player() => (CharacterBody2D)_jogo.Call("jogador").AsGodotObject();
     private bool Free() => _jogo.Call("livre").AsBool() && !GetTree().Paused;
     private double Num(string name) => _jogo.Call("variavel", name).AsDouble();

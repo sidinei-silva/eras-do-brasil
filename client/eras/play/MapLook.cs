@@ -53,6 +53,14 @@ public partial class MapLook : Node
             Sound.Play(body.Frame == 0 ? "passo_a" : "passo_b", 0.08f);
     }
 
+    /// <summary>Uma cópia dos quadros com outra folha, para quem usa o mesmo corpo com outra roupa.</summary>
+    public static SpriteFrames Copy(SpriteFrames frames, Texture2D sheet)
+    {
+        var own = (SpriteFrames)frames.Duplicate();
+        Dress(own, sheet);
+        return own;
+    }
+
     private static void Dress(SpriteFrames frames, Texture2D sheet)
     {
         foreach (var name in frames.GetAnimationNames())

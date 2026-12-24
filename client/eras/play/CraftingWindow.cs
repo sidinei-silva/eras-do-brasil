@@ -32,6 +32,8 @@ public partial class CraftingWindow : Control
         _log = log;
     }
 
+    public string Speech => _speech.Text;
+
     public override void _Ready()
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -46,7 +48,7 @@ public partial class CraftingWindow : Control
         title.AddThemeColorOverride("font_color", ErasTheme.Gold);
         panel.AddChild(title);
         panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.Sprite), Position = new Vector2(6, 0), MouseFilter = MouseFilterEnum.Ignore });
-        _speech = new Label { Text = _station.Line, Position = new Vector2(76, 24), CustomMinimumSize = new Vector2(w - 88, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _speech = new Label { Text = _jogo.Call("variavel", _station.NewsVar).AsBool() ? _station.NewsLine : _station.Line, Position = new Vector2(76, 24), CustomMinimumSize = new Vector2(w - 88, 0), AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _speech.AddThemeFontSizeOverride("font_size", 9);
         panel.AddChild(_speech);
         _speech.Size = new Vector2(w - 88, 36);

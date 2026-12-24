@@ -7,8 +7,9 @@ using Eras.Core.Combat;
 
 namespace Eras.Client.Play;
 
-/// <summary>Um artesão: o evento do mapa que abre a conversa, o que ele faz e a fala dele.</summary>
-public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand, string Name, string Sprite, string Line, string DoneLine);
+/// <summary>Um artesão: o evento do mapa que abre a conversa, o que ele faz e a fala dele (NewsLine depois de NewsVar).</summary>
+public sealed record CraftingStation(string Event, string Item, bool EquipIfEmptyHand, string Name, string Sprite, string Line, string DoneLine,
+    string NewsVar, string NewsLine);
 
 /// <summary>Um tipo de ponto de coleta: o começo da chave dos eventos do mapa e o item que rende.</summary>
 public sealed record GatherStation(string EventPrefix, string Item);

@@ -7,7 +7,9 @@
       "Name": "Mestre Nonato",
       "Sprite": "asset:artesao",
       "Line": "Traz galho, pedra e fibra, que eu te faço um facão.",
-      "DoneLine": "Pronto. É rústico, mas corta o que precisa."
+      "DoneLine": "Pronto. É rústico, mas corta o que precisa.",
+      "NewsVar": "$teiu_limpo",
+      "NewsLine": "O teiú já virou conversa por aqui. Quer outro facão? O material é o mesmo."
     }
   ],
   "Gathering": [
