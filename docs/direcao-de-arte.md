@@ -51,7 +51,7 @@ Paleta oficial do sertão: eras-sertao_b2_ref.gpl (B ampliada). Todas as cores d
 | Pedra                                     | `#26262F` `#4B4A55` `#7B7880` `#B3ACA2`                                                                          | nova                                                       |
 | Água                                      | `#0E2236` `#1B4A68` `#2E7F8E` `#78C2B8`                                                                          | "azuis místicos" de [F1][F3]; hex nova                     |
 | Metal                                     | `#3A4150` `#7F8896` `#DADDD6`                                                                                    | nova                                                       |
-| Rasgo (Raiz)                              | `#2C1840` `#6E2C94` `#C070F0` (cor em revisão: E6)                                                               | roxo espiritual de [F1][F3][F4][F6]; hex nova              |
+| Rasgo (Raiz)                              | `#2E1519` `#6E1C22` `#C9402E` (sangue e brasa apagando; E6 fechada)                                                               | decisão do Sidinei, 24/12/2026; o roxo saiu              |
 | Estado de UI                              | `#6E1C22` `#C9402E` `#F2C14E`                                                                                    | nova                                                       |
 | Entardecer                                | `#1B4A68` `#7E575E` `#A8703E`                                                                                    | capa de abr/2025; só `#7E575E` é nova                      |
 
@@ -186,6 +186,9 @@ Substitui a xilogravura (27/11/2026). Cenas feitas e aprovadas: lamparina, 03 Á
 | E10 | Espaço na paleta (troca, não soma) | Reaproveitar (P7) e cortar Entardecer `#7E575E` + água e pedra de 4 para 3 tons: o sertão pede menos tons frios | Reaproveitar (P7) e cortar mata e metal em 1 tom cada: o sertão tem pouca mata e pouco metal | — |
 
 E6, E7 e E10 vão para teste em `eras-do-brasil-conteudo/art/references/`; decide-se vendo as cenas.
+
+E6 fechada em 24/12/2026 pelo Sidinei: sangue e brasa apagando, miolo escuro e borda `#C9402E`; roxo e magenta saem do jogo
+(`decision:open_supernatural_color`).
 
 ## Fontes (caminhos no acervo)
 
