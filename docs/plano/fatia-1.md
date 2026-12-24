@@ -957,3 +957,14 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     (`system:mundo_vivo`, proposta). A web tende a não existir; ele ainda avalia.
   - **A prova** está em `docs/plano/prova-fatia-1.md`, com as fotos. O vídeo (2 min) foi para o Sidinei e não entra no git.
   - **Falta:** ele aprovar a prova, e a E9.
+- 24/12/2026 — **O que faltava na fatia, a pedido do Sidinei: golpe, sons, abertura com as cenas e mundo vivo.**
+  - **Golpe animado:** armar, descer, parar no impacto, rastro, clarão, recuo; o segundo golpe sobe. O teiú arma o bote,
+    morde, apanha e se enrola. O corpo é articulado, então cada arma nova ganha o golpe sem desenho novo. Aprovado pelo
+    diretor de arte na 2ª volta.
+  - **Sons:** 20 efeitos sintetizados (golpe, mordida, passos, dados, ambiente) e a trilha da abertura no menu.
+  - **Abertura:** uma cena por estrofe. As quatro que faltavam (dois mundos, a guerra, o esquecido, o recado) usam as peças
+    das aprovadas. O diretor aprovou três; a do esquecido voltou duas vezes, e a última correção foi feita como ele pediu, sem
+    nova passada. A legenda da v1 foi mantida, sobre um painel escuro.
+  - **Mundo vivo, primeira amostra** (`data/life.json`): o Mestre Nonato alterna o posto e a fogueira; o Bento, outro tocado, faz
+    a rota dele e conversa com o mestre. Depois do teiú, a rota e as falas mudam.
+  - **Falta:** o Sidinei aprovar, testar no Windows e a E9. Problemas 019 e 020 da IDE.
