@@ -129,6 +129,7 @@ public partial class CraftingWindow : Control
         _log(r.Log);
         if (r.Ok)
         {
+            Sound.Play("fabrica");
             _play.WriteInventory(r.Inventory);
             _speech.Text = _station.DoneLine;
             if (_station.EquipIfEmptyHand && _play.Weapon == "")

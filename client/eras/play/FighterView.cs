@@ -1,4 +1,5 @@
 #nullable enable
+using System.Threading.Tasks;
 using Eras.Core.Combat;
 using Godot;
 
@@ -6,7 +7,8 @@ namespace Eras.Client.Play;
 
 /// <summary>
 /// Um lutador no campo: a arte com a sombra, a vida embaixo e, no inimigo, a intenção em cima. A origem é o canto da casa
-/// (40×40); o pé fica a 4 px da base dela. Só mostra.
+/// (40×40); o pé fica a 4 px da base dela. As poses são as tags da folha (ready, walk, attack, strike, hurt, guard...); a
+/// que a folha não tiver cai na de parado. Só mostra.
 /// </summary>
 public partial class FighterView : Control
 {
@@ -16,7 +18,6 @@ public partial class FighterView : Control
     private readonly UiKit _kit;
     private readonly string _sprite;
     private readonly Outfit _worn;
-    private readonly int[] _frames;
     private readonly bool _enemy;
     private TextureRect _art = null!;
     private Sprite2D _shadow = null!;
@@ -25,13 +26,16 @@ public partial class FighterView : Control
     private Control _bar = null!;
     private int _hp, _max;
     private double _clock;
+    private Clip? _clip;
+    private bool _loop = true, _left, _braced, _down;
+    private float _pace = 1;
+    private Vector2 _home;
 
-    public FighterView(UiKit kit, string sprite, int[] frames, bool enemy, Outfit? worn = null)
+    public FighterView(UiKit kit, string sprite, bool enemy, Outfit? worn = null)
     {
         _kit = kit;
         _sprite = sprite;
-        _frames = frames;
-        _enemy = enemy;
+        _enemy = _left = enemy;
         _worn = worn ?? Outfit.None;
     }
 
@@ -40,7 +44,7 @@ public partial class FighterView : Control
         Size = new Vector2(Cell, Cell);
         MouseFilter = MouseFilterEnum.Ignore;
         var feet = new Vector2(Cell / 2f, Cell - 4);
-        var tex = _kit.Dressed(_sprite, _worn, _frames[0]);
+        var tex = _kit.Dressed(_sprite, _worn, 0);
         _shadow = CombatField.Cast(tex, feet, Foot, _enemy);
         AddChild(_shadow);
         _art = new TextureRect { Texture = tex, FlipH = _enemy, Position = feet - Foot, MouseFilter = MouseFilterEnum.Ignore };
@@ -63,18 +67,45 @@ public partial class FighterView : Control
         });
         _intent.Visible = false;
         AddChild(_intent);
+        Rest();
     }
 
     public override void _Process(double delta)
     {
-        _clock += delta;
-        _art.Texture = _kit.Dressed(_sprite, _worn, _frames[(int)(_clock / 0.5) % _frames.Length]);
+        _clock += delta * _pace;
+        _shadow.Texture = _art.Texture = _kit.Dressed(_sprite, _worn, _clip?.At(_clock, _loop) ?? 0);
+    }
+
+    private void Pose(string tag, bool loop, float pace = 1)
+    {
+        _clip = _kit.Clip(_sprite, tag + "_side") ?? _kit.Clip(_sprite, "ready_side") ?? _kit.Clip(_sprite, "idle_side");
+        (_clock, _loop, _pace) = (0, loop, pace);
+        _Process(0);
+    }
+
+    /// <summary>A pose de quem espera: caído, na defesa ou pronto.</summary>
+    private void Rest() => Pose(_down ? "kneel" : _braced ? _enemy ? "curl" : "guard" : "ready", true);
+
+    private async Task After(double seconds) => await ToSignal(GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+
+    /// <summary>Vira para a casa. Na mesma coluna, fica como está.</summary>
+    public void Face(GridPos to)
+    {
+        float dx = CombatField.At(to).X - Position.X;
+        if (Mathf.Abs(dx) < 1)
+            return;
+        _left = dx < 0;
+        _art.FlipH = _shadow.FlipH = _left;
+        // a arte vira em volta do pé (x = 32 de 64): o quadro é simétrico nele, e a posição não muda
     }
 
     /// <summary>Acerta tudo pelo estado: a casa, a vida e a intenção.</summary>
     public void Sync(Fighter f)
     {
-        Position = CombatField.At(f.Pos);
+        Position = _home = CombatField.At(f.Pos);
+        _braced = f.Defending;
+        _down = !f.Up;
+        Rest();
         ZIndex = 1 + f.Pos.Y;
         _max = f.Stats.MaxHp;
         SetHp(f.Hp);
@@ -98,47 +129,109 @@ public partial class FighterView : Control
         _ => "chega"
     };
 
-    /// <summary>Anda até a casa.</summary>
-    public Tween Walk(GridPos to, float seconds)
+    /// <summary>Firma a defesa (ou se enrosca) já, sem esperar o fim do turno.</summary>
+    public void Brace()
+    {
+        _braced = true;
+        Rest();
+    }
+
+    /// <summary>Anda até a casa, ou é empurrado até ela sem dar as costas.</summary>
+    public Tween Walk(GridPos to, float seconds, bool pushed)
     {
         _intent.Visible = false;
         ZIndex = 1 + to.Y;
+        if (!pushed)
+            Face(to);
+        Pose(pushed ? "hurt" : "walk", true, 1.6f);
+        _home = CombatField.At(to);
         var t = CreateTween();
-        t.TweenProperty(this, "position", CombatField.At(to), seconds);
+        t.TweenProperty(this, "position", _home, seconds);
+        t.TweenCallback(Callable.From(Rest));
         return t;
     }
 
-    /// <summary>O golpe: avança meia casa na direção do alvo e volta.</summary>
-    public void Lunge(Vector2 toward)
+    /// <summary>
+    /// O golpe até encostar: arma, avança e para no quadro do impacto. <paramref name="second"/>: o segundo golpe do turno
+    /// sai de baixo para cima, de onde o primeiro parou. <paramref name="heavy"/>: arma por mais tempo.
+    /// </summary>
+    public async Task Attack(GridPos at, bool second, bool heavy)
     {
-        var home = Position;
+        _intent.Visible = false;
+        Face(at);
+        string n = second && _kit.Clip(_sprite, "attack2_side") != null ? "2" : "";
+        float pace = heavy ? 0.55f : 1;
+        Pose("attack" + n, false, pace);
+        float length = _clip!.Length / pace;
+        if (!_enemy)
+            CreateTween().TweenCallback(Callable.From(() => Sound.Play(heavy ? "corte_forte" : "corte", 0.08f))).SetDelay(Mathf.Max(0, length - 0.09f));
+        var way = (CombatField.At(at) - _home).Normalized();
         var t = CreateTween();
-        t.TweenProperty(this, "position", home + (toward - home).Normalized() * 14, 0.08);
-        t.TweenProperty(this, "position", home, 0.14);
+        t.TweenProperty(this, "position", (_home - way * (heavy ? 5 : 3)).Round(), length * 0.7);
+        t.TweenProperty(this, "position", (_home + way * (_enemy ? 8 : 9)).Round(), length * 0.3).SetEase(Tween.EaseType.In).SetTrans(Tween.TransitionType.Quad);
+        await After(length);
+        Pose("strike" + n, false);
+        _pace = 0;                                 // para no impacto: é o que dá peso ao golpe
+        await After(heavy ? 0.13 : 0.06);
+        _pace = 1;
+        var back = CreateTween();
+        back.TweenInterval(_clip!.Length);
+        back.TweenProperty(this, "position", _home, 0.16).SetEase(Tween.EaseType.Out).SetTrans(Tween.TransitionType.Quad);
+        back.Parallel().TweenCallback(Callable.From(Rest));
     }
 
-    public void Hit(int damage)
+    /// <summary>Apanha: clareia, dobra o corpo e recua na direção do golpe.</summary>
+    public void Hit(int damage, Vector2 from, bool heavy)
     {
         SetHp(Mathf.Max(0, _hp - damage));
         _intent.Visible = false;   // o número sobe no lugar dela; volta quando a ação termina
+        Pose("hurt", false);
         var flash = _art.CreateTween();
-        flash.TweenProperty(_art, "modulate", ErasTheme.Warn, 0.08);
-        flash.TweenProperty(_art, "modulate", Colors.White, 0.25);
-        Rise("-" + damage, ErasTheme.Text);
+        flash.TweenProperty(_art, "modulate", new Color(6, 6, 6), 0.02);
+        flash.TweenInterval(0.06);
+        flash.TweenProperty(_art, "modulate", Colors.White, 0.12);
+        Recoil(from, heavy ? 10 : 6, 0.3);
+        Rise("-" + damage, heavy ? ErasTheme.Gold : ErasTheme.Text, heavy ? 18 : 14);
+    }
+
+    /// <summary>Sai para trás e volta, na direção contrária à de quem ataca.</summary>
+    private void Recoil(Vector2 from, float distance, double stay)
+    {
+        var t = CreateTween();
+        t.TweenProperty(this, "position", (_home + (_home - from).Normalized() * distance).Round(), 0.06);
+        t.TweenInterval(stay);
+        t.TweenProperty(this, "position", _home, 0.14);
+        t.TweenCallback(Callable.From(Rest));
     }
 
     public int Hp => _hp;
 
-    public void Miss()
+    /// <summary>O canto da casa onde está, sem o avanço do golpe.</summary>
+    public Vector2 Home => _home;
+
+    /// <summary>A casa onde está.</summary>
+    public GridPos At => new((int)_home.X / Cell, (int)_home.Y / Cell);
+
+    /// <summary>O golpe não pegou: esquiva para trás.</summary>
+    public void Miss(Vector2 from)
     {
         _intent.Visible = false;
-        Rise("errou", ErasTheme.Text);
+        Recoil(from, 7, 0.12);
+        Rise("errou", ErasTheme.Text, 14);
     }
 
     public void Fall()
     {
         _intent.Visible = _bar.Visible = false;
-        CreateTween().TweenProperty(this, "modulate:a", 0.0, 0.5);
+        _down = true;
+        if (_kit.Clip(_sprite, "kneel_side") != null)
+        {
+            Rest();
+            return;
+        }
+        Pose("hurt", false);
+        AddChild(new HitSpark(Vector2.Up, true) { Position = new Vector2(Cell / 2f, Cell / 2f) });
+        CreateTween().TweenProperty(this, "modulate:a", 0.0, 0.6);
     }
 
     private void SetHp(int hp)
@@ -149,9 +242,9 @@ public partial class FighterView : Control
         _hpText.Size = new Vector2(BarWidth, 12);
     }
 
-    private void Rise(string text, Color color)
+    private void Rise(string text, Color color, int size)
     {
-        var n = CombatField.Text(14, color, 60);
+        var n = CombatField.Text(size, color, 60);
         n.Text = text;
         n.ZIndex = 30;
         n.Position = new Vector2(Cell / 2f - 30, FeetTop() - 18);

@@ -5,8 +5,8 @@ using System.Text.Json;
 
 namespace Eras.Client;
 
-/// <summary>A abertura e o título (data/opening.json, embutido no assembly): o vídeo, onde cortar, a frase, o nome e o fundo do menu.</summary>
-public sealed record OpeningConfig(string Video, double CutSeconds, string WakeText, string Title, string Background)
+/// <summary>A abertura e o título (data/opening.json, embutido no assembly): o vídeo, onde cortar, a frase, o nome, o fundo e a música do menu.</summary>
+public sealed record OpeningConfig(string Video, double CutSeconds, string WakeText, string Title, string Background, string Music)
 {
     public static OpeningConfig Load()
     {

@@ -104,7 +104,7 @@ internal sealed class CombatTurn(CombatState state)
         if (pushed == 0)
             return;
         this[victim] = this[victim] with { Pos = to };
-        Say(new CombatEvent($"{this[victim].Stats.Name} foi empurrado {pushed} casa{(pushed > 1 ? "s" : "")}.", victim, To: to));
+        Say(new CombatEvent($"{this[victim].Stats.Name} foi empurrado {pushed} casa{(pushed > 1 ? "s" : "")}.", victim, To: to, Pushed: true));
     }
 
     /// <summary>Tira vida e vê se a luta acabou.</summary>

@@ -52,6 +52,7 @@ public partial class Eras : Node
         _kit = new UiKit(Jogo);
         _stations = StationsConfig.Load();
         _play = new PlayState(Jogo, _hudCfg);
+        AddChild(new Sound(Jogo));
         AddChild(_look = new MapLook(Jogo, _play, _hudCfg, _kit));
         _ui = new CanvasLayer { Layer = 50 };
         AddChild(_ui);
@@ -77,6 +78,7 @@ public partial class Eras : Node
 
     private void ShowHud()
     {
+        Sound.Background("asset:som_ambiente_sertao");
         if (_hud != null)
             return;
         _hud = new HudView(Jogo, _hudCfg, _kit);
@@ -110,6 +112,7 @@ public partial class Eras : Node
 
     public void OpenInventory()
     {
+        Sound.Play("mochila");
         _inventory = new InventoryWindow(_play, _hudCfg, _kit);
         _inventory.TreeExited += () => _inventory = null;
         HudBehind(_inventory);
@@ -167,6 +170,7 @@ public partial class Eras : Node
             _openingDone = true;
             var seek = double.Parse(Arg("eras-seek") ?? "0", System.Globalization.CultureInfo.InvariantCulture);
             var opening = new OpeningScreen(_cfg, VideoFile(), seek);
+            Sound.Background("");
             opening.Finished += () =>
             {
                 opening.QueueFree();
@@ -180,6 +184,7 @@ public partial class Eras : Node
 
     private void ShowMenu()
     {
+        Sound.Background(_cfg.Music, -8);
         if (Arg("eras-create") is { } choices)
         {
             var creation = ShowCreation();

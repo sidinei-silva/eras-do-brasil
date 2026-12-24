@@ -63,9 +63,9 @@ public partial class CombatField : Control
             AddChild(holder);
             Put(holder, o.Asset, At(new GridPos(o.X, o.Y)) + new Vector2(Cell * o.Width / 2f, Cell - 4), true);
         }
-        Add(new FighterView(_kit, _station.PlayerSprite, _station.PlayerFrames, false, _worn));
+        Add(new FighterView(_kit, _station.PlayerSprite, false, _worn));
         foreach (var e in _station.Enemies)
-            Add(new FighterView(_kit, e.Sprite, e.Frames, true));
+            Add(new FighterView(_kit, e.Sprite, true));
         MouseExited += () => SetHover(null);
     }
 
@@ -78,8 +78,26 @@ public partial class CombatField : Control
         _views[0].Sync(s.Player);
         for (int i = 0; i < s.Enemies.Length; i++)
             _views[i + 1].Sync(s.Enemies[i]);
+        for (int i = 0; i < s.Enemies.Length; i++)
+            if (s.Enemies[i].Up)
+                _views[i + 1].Face(s.Player.Pos);
+        if (s.Enemies.Where(e => e.Up).OrderBy(e => e.Pos.DistanceTo(s.Player.Pos)).FirstOrDefault() is { } near)
+            _views[0].Face(near.Pos);
         _marks.QueueRedraw();
         Hovered?.Invoke(_hover);
+    }
+
+    /// <summary>O impacto: a faísca no alvo, na direção do golpe, e o campo treme.</summary>
+    public void Impact(int fighter, Vector2 from, bool heavy)
+    {
+        var v = _views[fighter];
+        AddChild(new HitSpark((v.Position - from).Normalized(), heavy) { Position = v.Position + new Vector2(Cell / 2f, Cell / 2f - 4), ZIndex = 40 });
+        var home = Position;
+        var shake = CreateTween();
+        float force = heavy ? 4 : 2;
+        for (int i = 0; i < 4; i++, force *= 0.6f)
+            shake.TweenProperty(this, "position", (home + new Vector2(i % 2 == 0 ? force : -force, i < 2 ? 1 : 0)).Round(), 0.035);
+        shake.TweenProperty(this, "position", home, 0.03);
     }
 
     /// <summary>Apaga as casas enquanto as ações são mostradas; as do bote continuam.</summary>

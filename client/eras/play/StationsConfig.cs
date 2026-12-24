@@ -20,13 +20,13 @@ public sealed record ScenePiece(string Asset, int X, int Y, bool Stands = false)
 public sealed record ObstaclePiece(string Asset, int X, int Y, int Width = 1);
 
 /// <summary>Um inimigo da luta: a ficha, a arte e a casa onde começa.</summary>
-public sealed record EnemyPlace(string Enemy, string Sprite, int[] Frames, int X, int Y);
+public sealed record EnemyPlace(string Enemy, string Sprite, int X, int Y);
 
 /// <summary>
 /// Uma luta: o evento que a começa, quem está nela e onde, os obstáculos, a variável marcada na vitória, a linha do
 /// resultado e o cenário (Light é a cor da luz do lugar).
 /// </summary>
-public sealed record CombatStation(string Event, string Place, string WinVar, string Reward, string PlayerSprite, int[] PlayerFrames,
+public sealed record CombatStation(string Event, string Place, string WinVar, string Reward, string PlayerSprite,
     int PlayerX, int PlayerY, EnemyPlace[] Enemies, ObstaclePiece[] Obstacles, string Ground, string Light, ScenePiece[] Scene)
 {
     /// <summary>A luta pronta para começar, pelas regras do core.</summary>

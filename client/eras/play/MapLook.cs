@@ -7,6 +7,7 @@ namespace Eras.Client.Play;
 /// <summary>
 /// Veste o tocado no mapa (decision:equipamento_sempre_visivel): troca a folha dos quadros que o player da IDE montou pela
 /// do corpo com as cores da criação, a armadura e a arma. A sombra usa os mesmos quadros e muda junto.
+/// Também dá o som dos passos.
 /// </summary>
 public partial class MapLook : Node
 {
@@ -35,10 +36,21 @@ public partial class MapLook : Node
         if (player.GetInstanceId() == _on && key == _wearing)
             return;
         foreach (var child in player.GetChildren())
-            if (child is AnimatedSprite2D { SpriteFrames: { } frames } && _kit.DressedSheet(_cfg.Body, worn) is { } sheet)
+            if (child is AnimatedSprite2D { SpriteFrames: { } frames } body && _kit.DressedSheet(_cfg.Body, worn) is { } sheet)
+            {
                 Dress(frames, sheet);
+                if (player.GetInstanceId() != _on)
+                    body.FrameChanged += () => Step(body);
+            }
         _on = player.GetInstanceId();
         _wearing = key;
+    }
+
+    /// <summary>O passo: nos quadros do andar em que o pé toca o chão.</summary>
+    private static void Step(AnimatedSprite2D body)
+    {
+        if (body.Animation.ToString().StartsWith("walk") && body.Frame % 2 == 0)
+            Sound.Play(body.Frame == 0 ? "passo_a" : "passo_b", 0.08f);
     }
 
     private static void Dress(SpriteFrames frames, Texture2D sheet)

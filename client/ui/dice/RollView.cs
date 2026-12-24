@@ -64,7 +64,9 @@ public partial class RollView : Control
         Clear(title);
         _d20.Modulate = Colors.White;
         _d20.ShowResult(roll.Natural);
+        Sound.Play("dado_rola", 0.05f);
         await ToSignal(_d20, D20.SignalName.FinishedRoll);
+        Sound.Play("dado_para");
         _sum.Text = roll.Sum;
         _target.Text = $"contra {against} {roll.Target}";
         _degree.Text = words[(int)roll.Degree];

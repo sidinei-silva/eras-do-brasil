@@ -3,5 +3,6 @@
   "CutSeconds": 147.5,
   "WakeText": "E então você acordou.",
   "Title": "Eras do Brasil",
-  "Background": "asset:fundo_do_menu_lamparina"
+  "Background": "asset:fundo_do_menu_lamparina",
+  "Music": "asset:music_opening_v5"
 }

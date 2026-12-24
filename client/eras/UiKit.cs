@@ -16,7 +16,7 @@ public sealed class UiKit
     private readonly Dictionary<string, Sheet?> _sheets = new();
     private readonly Dictionary<string, Texture2D[]> _dressed = new();
 
-    private sealed record Sheet(Image Image, List<Rect2> Rects);
+    private sealed record Sheet(Image Image, List<Rect2> Rects, Dictionary<string, Clip> Clips);
 
     public UiKit(Node jogo) => _jogo = jogo;
 
@@ -29,6 +29,9 @@ public sealed class UiKit
         _cache[reference] = frames;
         return frames;
     }
+
+    /// <summary>Uma animação da folha pelo nome da tag, ou null se a folha não tiver.</summary>
+    public Clip? Clip(string reference, string tag) => Read(reference)?.Clips.GetValueOrDefault(tag);
 
     /// <summary>Um quadro da folha, ou null.</summary>
     public Texture2D? Frame(string reference, int index = 0)
@@ -105,6 +108,8 @@ public sealed class UiKit
         img.Convert(Image.Format.Rgba8);
         var data = Bytes(sprite.TryGetValue("data", out var d) ? d.AsString() : "");
         var rects = new List<Rect2>();
+        var clips = new Dictionary<string, Clip>();
+        var seconds = new List<float>();
         if (data.Length > 0)
         {
             using var doc = JsonDocument.Parse(data);
@@ -118,10 +123,17 @@ public sealed class UiKit
                     var r = f.GetProperty("frame");
                     rects.Add(new Rect2(r.GetProperty("x").GetInt32(), r.GetProperty("y").GetInt32(),
                         r.GetProperty("w").GetInt32(), r.GetProperty("h").GetInt32()));
+                    seconds.Add(f.TryGetProperty("duration", out var ms) ? ms.GetInt32() / 1000f : 0.1f);
                 }
             }
+            if (doc.RootElement.TryGetProperty("meta", out var meta) && meta.TryGetProperty("frameTags", out var tags))
+                foreach (var t in tags.EnumerateArray())
+                {
+                    int from = t.GetProperty("from").GetInt32(), count = t.GetProperty("to").GetInt32() - from + 1;
+                    clips[t.GetProperty("name").GetString()!] = new Clip(from, seconds.GetRange(from, count).ToArray());
+                }
         }
-        return new Sheet(img, rects);
+        return new Sheet(img, rects, clips);
     }
 
     private static IEnumerable<JsonElement> EnumerateValues(JsonElement obj)

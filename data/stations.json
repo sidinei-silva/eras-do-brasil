@@ -31,9 +31,6 @@
       "Event": "map:travessia/arena",
       "Place": "Terreiro da Travessia",
       "PlayerSprite": "asset:tocado",
-      "PlayerFrames": [
-        12
-      ],
       "PlayerX": 3,
       "PlayerY": 2,
       "Ground": "#92735f",
@@ -44,10 +41,6 @@
         {
           "Enemy": "teiu_rachado",
           "Sprite": "asset:teiu_rachado",
-          "Frames": [
-            0,
-            1
-          ],
           "X": 7,
           "Y": 2
         }
@@ -176,9 +169,6 @@
       "Event": "teste/grupo",
       "Place": "Teste: um contra três",
       "PlayerSprite": "asset:tocado",
-      "PlayerFrames": [
-        12
-      ],
       "PlayerX": 3,
       "PlayerY": 2,
       "Ground": "#92735f",
@@ -189,30 +179,18 @@
         {
           "Enemy": "teiu_rachado",
           "Sprite": "asset:teiu_rachado",
-          "Frames": [
-            0,
-            1
-          ],
           "X": 7,
           "Y": 1
         },
         {
           "Enemy": "teiu_rachado",
           "Sprite": "asset:teiu_rachado",
-          "Frames": [
-            0,
-            1
-          ],
           "X": 7,
           "Y": 3
         },
         {
           "Enemy": "teiu_rachado",
           "Sprite": "asset:teiu_rachado",
-          "Frames": [
-            0,
-            1
-          ],
           "X": 9,
           "Y": 2
         }

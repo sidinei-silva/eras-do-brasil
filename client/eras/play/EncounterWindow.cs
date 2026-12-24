@@ -50,7 +50,7 @@ public partial class EncounterWindow : Control
         var (risk, color) = chance >= _cfg.RiskLow ? ("baixo", ErasTheme.Text)
             : chance >= _cfg.RiskMedium ? ("médio", ErasTheme.Gold) : ("alto", ErasTheme.Warn);
 
-        panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.Enemies[0].Sprite, _station.Enemies[0].Frames[0]), FlipH = true, Position = new Vector2(10, 14) });
+        panel.AddChild(new TextureRect { Texture = _kit.Frame(_station.Enemies[0].Sprite), FlipH = true, Position = new Vector2(10, 14) });
         Line(panel, string.Join(", ", _station.Enemies.GroupBy(e => e.Enemy).Select(g => (g.Count() > 1 ? g.Count() + "× " : "") + _play.Content.Enemy(g.Key).Name)), 10, ErasTheme.Gold, 11);
         Line(panel, _station.Place, 26, ErasTheme.Text, 9);
         Line(panel, _station.Enemies.Length == 1 ? $"Vida {_play.Content.Enemy(_station.Enemies[0].Enemy).MaxHp} · Defesa {_play.Content.Enemy(_station.Enemies[0].Enemy).Defense}" : $"{_station.Enemies.Length} inimigos", 42, ErasTheme.Text, 9);

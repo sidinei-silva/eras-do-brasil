@@ -27,7 +27,7 @@ public partial class CombatWindow : Control
     private readonly HudConfig _hud;
     private readonly Action<string> _outerLog;
     private readonly Stack<CombatState> _undo = new();   // só andanças sem dado: rolou, não volta
-    private CombatState _s;
+    private CombatState _s, _next;   // _next: depois da ação que está sendo mostrada
     private CombatField _field = null!;
     private RollView _roll = null!;
     private Label _turn = null!, _you = null!, _hint = null!;
@@ -47,7 +47,7 @@ public partial class CombatWindow : Control
         _kit = kit;
         _hud = hud;
         _outerLog = log;
-        _s = station.Begin(play, (ulong)Time.GetTicksUsec());
+        _s = _next = station.Begin(play, (ulong)Time.GetTicksUsec());
     }
 
     public override void _Ready()
@@ -281,6 +281,7 @@ public partial class CombatWindow : Control
         }
         _busy = true;
         _hurry = false;
+        _next = step.State;
         if (step.Events.All(e => e.Roll == null && e.Damage == 0) && step.State.Round == _s.Round && step.Events.Any(e => e.To != null))
             _undo.Push(_s);
         else
@@ -311,13 +312,22 @@ public partial class CombatWindow : Control
             _field.Land(e.Actor);   // o bote é a primeira coisa que ele faz no turno
         if (e.To is { } to)
         {
-            await ToSignal(_field[e.Actor].Walk(to, 0.28f), Tween.SignalName.Finished);
+            await ToSignal(_field[e.Actor].Walk(to, 0.28f, e.Pushed), Tween.SignalName.Finished);
             return;
         }
         if (e.Roll == null && e.Damage == 0)
         {
             if (e.Victim >= 0)
+            {
                 _field[e.Victim].Fall();
+                if (e.Victim > 0)
+                    Sound.Play("limpo");
+            }
+            else if (e.Actor >= 0 && (e.Actor == 0 ? _next.Player : _next.Enemies[e.Actor - 1]) is { Defending: true } or { Counter: not null })
+            {
+                Sound.Play("defesa");
+                _field[e.Actor].Brace();
+            }
             if (e.Actor >= 0 || e.Victim >= 0)
                 await Wait(0.45);
             return;
@@ -327,15 +337,22 @@ public partial class CombatWindow : Control
             await _roll.ShowAttack(actor, e.Roll, againstYou: e.Victim == 0);
         else
             _roll.Idle(e.Skill is { } skill ? $"{skill}: sem teste" : "Bote: não rola acerto");
-        _field[e.Actor].Lunge(CombatField.At(e.Victim == 0 ? _s.Player.Pos : _s.Enemies[e.Victim - 1].Pos));
+        var target = _field[e.Victim].At;
+        bool heavy = e.Skill != null || e.Roll?.Degree == Degree.CritSuccess;
+        await _field[e.Actor].Attack(target, second: e.Actor == 0 && _s.AttacksThisTurn > 0, heavy);
+        if (!IsInstanceValid(this) || !IsInsideTree())
+            return;
+        var from = _field[e.Actor].Home;
         if (e.Damage > 0)
         {
             _roll.ShowDamage(e.DamageDice, e.Damage, e.DieSides, e.Roll?.Degree == Degree.CritSuccess);
-            _field[e.Victim].Hit(e.Damage);
+            _field[e.Victim].Hit(e.Damage, from, heavy);
+            _field.Impact(e.Victim, from, heavy);
+            Sound.Play(e.Actor > 0 ? "mordida" : heavy ? "critico" : "acerto", 0.06f);
             ShowLife(_field[0].Hp);
         }
         else
-            _field[e.Victim].Miss();
+            _field[e.Victim].Miss(from);
         await Wait(1.0);
     }
 
@@ -402,6 +419,7 @@ public partial class CombatWindow : Control
     {
         _over = true;
         bool won = _s.Outcome == CombatOutcome.Cleansed;
+        Sound.Play(won ? "vitoria" : "caiu");
         var box = ErasTheme.Panel9(_kit.Frame(_hud.Panel), _hud.PanelMargin);
         box.Size = new Vector2(208, 92);
         box.Position = new Vector2(8, 28) + ((CombatField.FieldSize - box.Size) / 2).Floor();

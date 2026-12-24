@@ -48,6 +48,7 @@ public partial class GatherWindow : Control
             _play.WriteInventory(_play.ReadInventory().Add(_item, amount - 1));
         string name = _play.ItemName(_item);
         await view.ShowCheck("Coleta: " + name, roll);
+        Sound.Play("coleta_" + _item);
         view.ShowResult($"+{amount} {name}");
         _log($"Coleta: d20 {roll.Sum} contra CD {roll.Target}. +{amount} {name}");
         _shown = true;
