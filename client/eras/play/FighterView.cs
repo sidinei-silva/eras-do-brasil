@@ -13,6 +13,7 @@ namespace Eras.Client.Play;
 public partial class FighterView : Control
 {
     private const int Cell = CombatField.Cell, BarWidth = 36, BarHeight = 8;
+    private const float CellSeconds = 0.36f;   // o tempo de andar uma casa
     private static readonly Vector2 BarPlace = new((Cell - BarWidth) / 2f, Cell - 3);
     private static readonly Vector2 Foot = new(32, 56);   // o pé no quadro 64×64
 
@@ -142,18 +143,39 @@ public partial class FighterView : Control
         Rest();
     }
 
-    /// <summary>Anda até a casa, ou é empurrado até ela sem dar as costas.</summary>
-    public Tween Walk(GridPos to, float seconds, bool pushed)
+    /// <summary>
+    /// Anda pelo caminho, casa por casa, com dois passos em cada uma: o pé não desliza. Empurrado, vai de uma vez e sem dar
+    /// as costas.
+    /// </summary>
+    public Tween Walk(GridPos[] path, bool pushed)
     {
         _intent.Visible = false;
-        ZIndex = 1 + to.Y;
+        Pose(pushed ? "hurt" : _kit.Clip(_sprite, "advance_side") != null ? "advance" : "walk", true);
+        float each = pushed ? 0.2f : CellSeconds;
         if (!pushed)
-            Face(to);
-        Pose(pushed ? "hurt" : "walk", true, 1.6f);
-        _home = CombatField.At(to);
-        (_walking, _bar.Position) = (true, BarPlace);
+            _pace = _clip!.Length / each;
+        _walking = true;
+        _bar.Position = BarPlace;
         var t = CreateTween();
-        t.TweenProperty(this, "position", _home, seconds);
+        foreach (var cell in path)
+        {
+            t.TweenCallback(Callable.From(() =>
+            {
+                ZIndex = 1 + Mathf.Max(At.Y, cell.Y);
+                if (!pushed)
+                    Face(cell);
+                if (!pushed && !_enemy)
+                    Sound.Play("passo_a", 0.08f);
+            }));
+            t.TweenProperty(this, "position", CombatField.At(cell), each);
+            if (!pushed && !_enemy)
+                t.Parallel().TweenCallback(Callable.From(() => Sound.Play("passo_b", 0.08f))).SetDelay(each / 2);
+            t.TweenCallback(Callable.From(() =>
+            {
+                _home = CombatField.At(cell);
+                ZIndex = 1 + cell.Y;
+            }));
+        }
         t.TweenCallback(Callable.From(() => _walking = false));
         t.TweenCallback(Callable.From(Rest));
         return t;

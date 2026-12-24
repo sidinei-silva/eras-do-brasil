@@ -14,8 +14,22 @@ public sealed record Field(int Width, int Height, ImmutableArray<GridPos> Obstac
     public bool Contains(GridPos p) => p.X >= 0 && p.Y >= 0 && p.X < Width && p.Y < Height;
 
     /// <summary>As casas onde dá para parar andando até <paramref name="steps"/>, com quantas casas cada uma custa.</summary>
-    public Dictionary<GridPos, int> Reachable(GridPos from, int steps, IReadOnlyCollection<GridPos> occupied)
+    public Dictionary<GridPos, int> Reachable(GridPos from, int steps, IReadOnlyCollection<GridPos> occupied) =>
+        Spread(from, steps, occupied).cost;
+
+    /// <summary>As casas do caminho mais curto até <paramref name="to"/>, sem a de saída; vazio se não dá para chegar.</summary>
+    public ImmutableArray<GridPos> Path(GridPos from, GridPos to, IReadOnlyCollection<GridPos> occupied)
     {
+        var came = Spread(from, Width * Height, occupied).came;
+        var path = new Stack<GridPos>();
+        for (var p = to; came.TryGetValue(p, out var before); p = before)
+            path.Push(p);
+        return [.. path];
+    }
+
+    private (Dictionary<GridPos, int> cost, Dictionary<GridPos, GridPos> came) Spread(GridPos from, int steps, IReadOnlyCollection<GridPos> occupied)
+    {
+        var came = new Dictionary<GridPos, GridPos>();
         var cost = new Dictionary<GridPos, int> { [from] = 0 };
         var queue = new Queue<GridPos>();
         queue.Enqueue(from);
@@ -32,12 +46,12 @@ public sealed record Field(int Width, int Height, ImmutableArray<GridPos> Obstac
                 // não passa entre dois obstáculos que se tocam na diagonal
                 if (dx != 0 && dy != 0 && Obstacles.Contains(p.Offset(dx, 0)) && Obstacles.Contains(p.Offset(0, dy)))
                     continue;
-                cost[n] = cost[p] + 1;
+                (cost[n], came[n]) = (cost[p] + 1, p);
                 queue.Enqueue(n);
             }
         }
         cost.Remove(from);
-        return cost;
+        return (cost, came);
     }
 
     /// <summary>A linha do atirador ao alvo cruza um obstáculo? Lutador não dá cobertura.</summary>

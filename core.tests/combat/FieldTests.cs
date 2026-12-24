@@ -26,6 +26,17 @@ public class FieldTests
         Assert.Empty(r);
     }
 
+    [Fact]
+    public void Path_ObstaculoNaFrente_ContornaCasaPorCasa()
+    {
+        var path = Campo(new GridPos(1, 1)).Path(new GridPos(0, 1), new GridPos(2, 1), [new GridPos(1, 0)]);
+        Assert.Equal([new GridPos(1, 2), new GridPos(2, 1)], path.ToArray());
+    }
+
+    [Fact]
+    public void Path_SemSaida_Vazio() =>
+        Assert.Empty(Campo(new GridPos(1, 0), new GridPos(0, 1)).Path(new GridPos(0, 0), new GridPos(3, 3), []));
+
     [Theory]
     [InlineData(4, 2, true)]    // no meio da linha
     [InlineData(4, 1, false)]   // ao lado da linha

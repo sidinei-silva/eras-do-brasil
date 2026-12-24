@@ -19,6 +19,7 @@ namespace Eras.Client.Play;
 public partial class CombatWindow : Control
 {
     private const int BottomY = 276;
+    private const string TooFar = "Longe demais: ande até uma casa ao lado do inimigo.";
 
     private readonly Node _jogo;
     private readonly PlayState _play;
@@ -107,7 +108,7 @@ public partial class CombatWindow : Control
             _log.Add($"{e.Stats.Name} {CombatRules.IntentText(e)}.");
         GetTree().Paused = true;   // o mapa para; as telas do Eras rodam (ProcessMode Always)
         Refresh();
-        _hint.Text = "Escolha onde começar (casas douradas) ou já ande e golpeie.";
+        _hint.Text = "Escolha onde começar (casas douradas) ou já ande até o inimigo.";
 
         // a entrada: a luta abre do preto
         var veil = ErasTheme.Place(this, new ColorRect { Color = ErasTheme.Ink, MouseFilter = MouseFilterEnum.Ignore, ZIndex = 100 });
@@ -173,35 +174,32 @@ public partial class CombatWindow : Control
             Do(CombatRules.Move(_s, c));
     }
 
-    /// <summary>Golpeia; se o alvo está longe e dá para chegar com 1 ação, anda antes.</summary>
-    private async void Strike(int enemy)
+    /// <summary>Golpeia quem está ao alcance da arma. De longe não emenda o andar: a tela diz para chegar perto.</summary>
+    private void Strike(int enemy)
     {
-        if (_busy || enemy < 0)
-            return;
-        if (ApproachTo(enemy) is { } step)
-        {
-            await Run(CombatRules.Move(_s, step.to));
-            if (_s.Outcome != CombatOutcome.Ongoing)
-                return;
-        }
-        await Run(CombatRules.Attack(_s, enemy));
+        if (InReach(enemy))
+            Do(CombatRules.Attack(_s, enemy));
     }
 
-    /// <summary>Usa a habilidade; a de ataque vai no inimigo mais perto e, se der, anda até ele antes.</summary>
-    private async void UseSkill(int index)
+    /// <summary>Usa a habilidade; a de ataque vai no inimigo mais perto e pede o mesmo alcance do golpe.</summary>
+    private void UseSkill(int index)
     {
-        if (_busy)
-            return;
-        var skill = _s.Player.Stats.Skills[index];
         int enemy = Nearest();
-        if (skill.Kind == SkillKind.Attack && ApproachTo(enemy, skill.Cost) is { } step)
-        {
-            await Run(CombatRules.Move(_s, step.to));
-            if (_s.Outcome != CombatOutcome.Ongoing)
-                return;
-        }
-        await Run(CombatRules.UseSkill(_s, index, enemy));
+        if (_s.Player.Stats.Skills[index].Kind != SkillKind.Attack || InReach(enemy))
+            Do(CombatRules.UseSkill(_s, index, enemy));
     }
+
+    private bool InReach(int enemy)
+    {
+        if (_busy || enemy < 0)
+            return false;
+        bool near = Reaches(enemy);
+        if (!near)
+            _hint.Text = TooFar;
+        return near;
+    }
+
+    private bool Reaches(int enemy) => _s.Enemies[enemy].Pos.DistanceTo(_s.Player.Pos) <= _s.Player.Stats.Range;
 
     private string Help(Skill skill)
     {
@@ -209,18 +207,6 @@ public partial class CombatWindow : Control
         string head = $"{skill.Name} · {skill.Cost} {(skill.Cost == 1 ? "ação" : "ações")} · ";
         return head + (skill.Kind == SkillKind.Counter ? $"o 1º que errar você de perto leva {damage}"
             : $"dano {damage}" + (skill.AttackBonus > 0 ? $" · acerto +{skill.AttackBonus}" : "") + (skill.Push > 0 ? $" · empurra {skill.Push} casas" : ""));
-    }
-
-    /// <summary>A casa mais perto de onde o golpe alcança; null se já alcança ou se não dá.</summary>
-    private (GridPos to, int steps)? ApproachTo(int enemy, int cost = 1)
-    {
-        var goal = _s.Enemies[enemy].Pos;
-        int range = _s.Player.Stats.Range;
-        if (goal.DistanceTo(_s.Player.Pos) <= range || _s.ActionsLeft < cost + 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn)
-            return null;
-        var cells = CombatRules.Reachable(_s).Where(c => c.Key.DistanceTo(goal) <= range)
-            .OrderBy(c => c.Value).ThenBy(c => Math.Abs(c.Key.Y - goal.Y)).ToList();
-        return cells.Count == 0 ? null : (cells[0].Key, cells[0].Value);
     }
 
     private int Nearest() => Enumerable.Range(0, _s.Enemies.Length).Where(i => _s.Enemies[i].Up)
@@ -262,9 +248,7 @@ public partial class CombatWindow : Control
             string odds = $"d20 {(modifier < 0 ? "-" : "+")} {Math.Abs(modifier)} contra Defesa {defense}: {hits * 5}%";
             if (_s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || _s.ActionsLeft < 1)
                 return who + "Sem golpes neste turno.";
-            if (e.Pos.DistanceTo(_s.Player.Pos) <= _s.Player.Stats.Range)
-                return $"{who}Golpear, 1 ação. {odds}";
-            return ApproachTo(i) is null ? who + "Longe demais." : $"{who}Andar e golpear, 2 ações. {odds}";
+            return who + (Reaches(i) ? $"Golpear, 1 ação. {odds}" : TooFar);
         }
         if (CombatRules.StartCells(_s).Contains(c))
             return "Começar aqui, de graça.";
@@ -321,7 +305,7 @@ public partial class CombatWindow : Control
             _field.Land(e.Actor);   // o bote é a primeira coisa que ele faz no turno
         if (e.To is { } to)
         {
-            await ToSignal(_field[e.Actor].Walk(to, 0.28f, e.Pushed), Tween.SignalName.Finished);
+            await ToSignal(_field[e.Actor].Walk(e.Pushed ? [to] : Route(e.Actor, to), e.Pushed), Tween.SignalName.Finished);
             return;
         }
         if (e.Roll == null && e.Damage == 0)
@@ -366,6 +350,14 @@ public partial class CombatWindow : Control
         await Wait(1.0);
     }
 
+    /// <summary>Casa por casa até o destino, desviando dos obstáculos e de quem está de pé onde a tela mostra agora.</summary>
+    private GridPos[] Route(int actor, GridPos to)
+    {
+        var others = Enumerable.Range(0, _s.Enemies.Length + 1).Where(i => i != actor && (i == 0 ? _s.Player : _s.Enemies[i - 1]).Up).Select(i => _field[i].At).ToList();
+        var path = _s.Field.Path(_field[actor].At, to, others);
+        return path.IsEmpty ? [to] : [.. path];
+    }
+
     /// <summary>Espera, ou passa logo se o jogador apertou Espaço ou Enter.</summary>
     private async Task Wait(double seconds)
     {
@@ -408,7 +400,7 @@ public partial class CombatWindow : Control
         bool open = !_busy && _s.Outcome == CombatOutcome.Ongoing;
         int near = open ? Nearest() : -1;
         _attack.Disabled = !open || _s.ActionsLeft < 1 || _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || near < 0
-            || _s.Enemies[near].Pos.DistanceTo(_s.Player.Pos) > _s.Player.Stats.Range && ApproachTo(near) is null;
+            || !Reaches(near);
         _defend.Disabled = !open || _s.ActionsLeft < 1 || _s.Player.Defending;
         for (int i = 0; i < _skills.Count; i++)
         {
@@ -417,7 +409,7 @@ public partial class CombatWindow : Control
             _skills[i].Active = !attack && _s.Player.Counter != null;
             _skills[i].Disabled = !open || _s.ActionsLeft < skill.Cost || (attack
                 ? _s.AttacksThisTurn >= _s.Rules.MaxAttacksPerTurn || near < 0
-                    || _s.Enemies[near].Pos.DistanceTo(_s.Player.Pos) > _s.Player.Stats.Range && ApproachTo(near, skill.Cost) is null
+                    || !Reaches(near)
                 : _s.Player.Counter != null);
         }
         _end.Disabled = !open;
