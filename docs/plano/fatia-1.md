@@ -976,3 +976,12 @@ magick in.png -resize 1000x -colors 128 -strip out.png
     Árvore, do Agripino e dos encantados. Parecer em `cutscenes/opening/parecer_equipe_24dez.md` do conteúdo.
   - **Prova:** 55 conferências, 0 falhas no Linux exportado; 102 testes de regra.
   - **Falta:** o Sidinei escolher o tamanho do pixel da abertura; depois, a cena 03 como piloto.
+- 25/12/2026 — **A abertura refeita entrou no jogo.**
+  - **Nove cenas** em 640×360, paleta B3, aprovadas uma a uma pelo Sidinei; imagem e legenda no tempo da voz
+    (`asset:video_opening_v3`).
+  - **Final:** no jogo termina em "ERAS DO BRASIL". O "EM BREVE" virou o encerramento dos trailers e vídeos de demonstração
+    (`asset:video_end_card_coming_soon`).
+  - **Menu:** o fundo passou a ser a lamparina nova.
+  - **Prova:** 51 conferências, 0 falhas no Linux exportado (o número varia com as coletas repetidas); 102 testes de regra.
+    O Windows foi exportado, sem teste numa máquina Windows.
+  - **Falta:** testar no Windows, a música da luta e a E9.
