@@ -5,7 +5,7 @@ using Godot;
 namespace Eras.Client;
 
 /// <summary>
-/// A abertura antes do menu: o vídeo do cordel, cortado antes do "EM BREVE" do fim; depois o preto e a frase
+/// A abertura antes do menu: o vídeo do cordel, até o título; depois o preto e a frase
 /// "E então você acordou.". Enter, Esc ou clique pulam direto para a frase.
 /// </summary>
 public partial class OpeningScreen : Control
